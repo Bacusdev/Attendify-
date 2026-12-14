@@ -40,7 +40,7 @@ jobs:
             "configuration_version": "1"
           }
           JSON
-            - name: Build
+      - name: Build
         run: |
           set +e
           gradle :app:testDebugUnitTest :app:assembleDebug --console=plain > build.log 2>&1
@@ -49,3 +49,7 @@ jobs:
           grep -E '^e: |What went wrong|error:' -A3 build.log | head -80
           echo "==== END ===="
           exit $code
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
