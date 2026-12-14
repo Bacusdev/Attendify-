@@ -19,7 +19,9 @@ class VmFactory(
 ) : ViewModelProvider.Factory {
 
     @Suppress("UNCHECKED_CAST")
-    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+    override fun <T : ViewModel> create(
+        modelClass: Class<T>
+    ): T {
         return make() as T
     }
 }
@@ -29,9 +31,18 @@ class AppViewModel(
 ) : ViewModel() {
 
     val profile = MutableStateFlow(c.prefs.profile)
-    val registered = MutableStateFlow(c.prefs.deviceRegistered)
-    val revoked = MutableStateFlow(c.prefs.deviceRevoked)
-    val lastSync = MutableStateFlow(c.prefs.lastSyncMillis)
+
+    val registered = MutableStateFlow(
+        c.prefs.deviceRegistered
+    )
+
+    val revoked = MutableStateFlow(
+        c.prefs.deviceRevoked
+    )
+
+    val lastSync = MutableStateFlow(
+        c.prefs.lastSyncMillis
+    )
 
     val online = c.connectivity.online.stateIn(
         viewModelScope,
@@ -39,13 +50,16 @@ class AppViewModel(
         true
     )
 
-    val pending = c.db.attendanceDao().pendingCount().stateIn(
-        viewModelScope,
-        SharingStarted.Eagerly,
-        0
-    )
+    val pending = c.db.attendanceDao()
+        .pendingCount()
+        .stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            0
+        )
 
     val error = MutableStateFlow<String?>(null)
+
     val busy = MutableStateFlow(false)
 
     val deviceName: String
@@ -69,29 +83,48 @@ class AppViewModel(
         }
     }
 
-    private fun run(block: suspend () -> Unit) =
-        viewModelScope.launch {
-            busy.value = true
-            error.value = null
+    private fun execute(
+        block: suspend () -> Unit
+    ) = viewModelScope.launch {
 
-            try {
-                block()
-            } catch (e: Exception) {
-                error.value = e.message ?: "Something went wrong"
-            } finally {
-                busy.value = false
-            }
+        if (busy.value) return@launch
+
+        busy.value = true
+        error.value = null
+
+        try {
+            block()
+        } catch (e: Exception) {
+            error.value =
+                e.message ?: "Something went wrong"
+        } finally {
+            busy.value = false
         }
+    }
 
-    fun login(email: String, password: String) = run {
-        profile.value = c.auth.signIn(email, password)
+    fun login(
+        email: String,
+        password: String
+    ) = execute {
+        profile.value = c.auth.signIn(
+            email.trim(),
+            password
+        )
+
         registered.value = c.prefs.deviceRegistered
+
         SyncScheduler.syncNow(c.app)
     }
 
-    fun registerDevice(name: String, section: String) = run {
+    fun registerDevice(
+        name: String,
+        section: String
+    ) = execute {
+
         val currentProfile = profile.value
-            ?: error("Please log in first")
+            ?: throw IllegalStateException(
+                "Please log in first"
+            )
 
         c.devices.register(
             currentProfile,
@@ -100,18 +133,19 @@ class AppViewModel(
         )
 
         registered.value = true
+
         SyncScheduler.syncNow(c.app)
     }
 
     fun logout() {
         c.auth.signOut()
         profile.value = null
+        registered.value = false
+        error.value = null
     }
 
-    fun syncNow() {
-        run {
-            SyncScheduler.syncNow(c.app)
-        }
+    fun syncNow() = execute {
+        SyncScheduler.syncNow(c.app)
     }
 }
 
@@ -119,7 +153,34 @@ class ScanViewModel(
     private val c: AppContainer
 ) : ViewModel() {
 
+    // Current QR scan result
     val result = MutableStateFlow<ScanResult?>(null)
+
+    // Scanning status
     val busy = MutableStateFlow(false)
+
+    // Error message
     val error = MutableStateFlow<String?>(null)
+
+    // Clear previous scan
+    fun clearResult() {
+        result.value = null
+        error.value = null
+    }
+
+    // Update scan result
+    fun setResult(scanResult: ScanResult?) {
+        result.value = scanResult
+        error.value = null
+    }
+
+    // Update scanning status
+    fun setBusy(isBusy: Boolean) {
+        busy.value = isBusy
+    }
+
+    // Update error
+    fun setError(message: String?) {
+        error.value = message
+    }
 }
