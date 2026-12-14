@@ -1,1 +1,7 @@
-<resources><style name="Theme.AttendifyPro" parent="android:Theme.Material.Light.NoActionBar" /></resources>
+<resources>
+    <style name="Theme.AttendifyPro" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#05070D</item>
+        <item name="android:statusBarColor">#05070D</item>
+        <item name="android:navigationBarColor">#05070D</item>
+    </style>
+</resources>
