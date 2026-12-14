@@ -23,8 +23,8 @@ fun AppRoot(c: AppContainer) {
     val profile by vm.profile.collectAsStateWithLifecycle()
     val registered by vm.registered.collectAsStateWithLifecycle()
     val revoked by vm.revoked.collectAsStateWithLifecycle()
-    MaterialTheme {
-        Surface(Modifier.fillMaxSize()) {
+    AttendifyTheme {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             val p = profile
             when (DeviceAccess.check(p, registered, revoked)) {
                 DeviceDenial.NOT_SIGNED_IN -> LoginScreen(vm)
@@ -47,7 +47,7 @@ fun LoginScreen(vm: AppViewModel) {
     val err by vm.error.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)) {
-        Text("Attendify Pro", style = MaterialTheme.typography.headlineMedium)
+        Text("Attendify Pro", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
         Text("Sign in with your school account (internet required the first time).")
         OutlinedTextField(email, { email = it }, label = { Text("Email") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(pw, { pw = it }, label = { Text("Password") }, singleLine = true,
@@ -66,7 +66,7 @@ fun DeviceSetupScreen(vm: AppViewModel, profile: UserProfile) {
     val err by vm.error.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)) {
-        Text("Register this device", style = MaterialTheme.typography.headlineSmall)
+        Text("Register this device", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
         Text("School: ${profile.schoolId}")
         OutlinedTextField(name, { name = it }, label = { Text("Device name (e.g. Room 7-Rizal tablet)") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(section, { section = it }, label = { Text("Assigned section (blank = any)") }, modifier = Modifier.fillMaxWidth())
@@ -82,11 +82,11 @@ private fun StatusStrip(vm: AppViewModel, c: AppContainer) {
     val pending by vm.pending.collectAsStateWithLifecycle()
     val last by vm.lastSync.collectAsStateWithLifecycle()
     val lastText = if (last == 0L) "never" else DateTimeFormatter.ofPattern("MMM d HH:mm").format(Instant.ofEpochMilli(last).atZone(c.zone))
-    Surface(tonalElevation = 3.dp) {
+    Surface(color = MaterialTheme.colorScheme.primaryContainer, tonalElevation = 3.dp) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(if (online) "● Online" else "● OFFLINE – scans are saved locally", style = MaterialTheme.typography.labelLarge,
-                    color = if (online) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+                    color = if (online) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.error)
                 Text("Pending sync: $pending · Last sync: $lastText", style = MaterialTheme.typography.bodySmall)
             }
             TextButton(onClick = vm::syncNow) { Text("Sync") }
@@ -101,7 +101,7 @@ fun MainTabs(c: AppContainer, vm: AppViewModel, profile: UserProfile) {
     Scaffold(
         topBar = { StatusStrip(vm, c) },
         bottomBar = {
-            NavigationBar {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                 listOf("Scan", "Dashboard", "Students").forEachIndexed { i, t ->
                     NavigationBarItem(selected = tab == i, onClick = { tab = i }, icon = {}, label = { Text(t) })
                 }
