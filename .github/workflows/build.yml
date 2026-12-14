@@ -16,39 +16,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Placeholder google-services.json
-        run: |
-          cat > app/google-services.json <<'JSON'
-          {
-            "project_info": {
-              "project_number": "000000000000",
-              "project_id": "demo-attendify"
-            },
-            "client": [
-              {
-                "client_info": {
-                  "mobilesdk_app_id": "1:000000000000:android:0000000000000000",
-                  "android_client_info": {
-                    "package_name": "com.attendify.pro"
-                  }
-                },
-                "api_key": [
-                  { "current_key": "placeholder" }
-                ]
-              }
-            ],
-            "configuration_version": "1"
-          }
-          JSON
+      - name: Firebase config
+        env:
+          GSJ: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: echo "$GSJ" > app/google-services.json
       - name: Build
-        run: |
-          set +e
-          gradle :app:testDebugUnitTest :app:assembleDebug --console=plain > build.log 2>&1
-          code=$?
-          echo "==== ERRORS ===="
-          grep -E '^e: |What went wrong|error:' -A3 build.log | head -80
-          echo "==== END ===="
-          exit $code
+        run: gradle :app:testDebugUnitTest :app:assembleDebug --console=plain
       - uses: actions/upload-artifact@v4
         with:
           name: app-debug-apk
