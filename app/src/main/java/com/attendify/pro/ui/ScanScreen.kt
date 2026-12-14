@@ -4,14 +4,18 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -34,14 +38,28 @@ fun ScanScreen(c: AppContainer) {
     var torch by remember { mutableStateOf(false) }
     var hasFlash by remember { mutableStateOf(false) }
     var manual by remember { mutableStateOf("") }
+    val shape = RoundedCornerShape(20.dp)
 
-    Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Session: ${vm.currentSession()}", style = MaterialTheme.typography.labelLarge)
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (hasCam) QrScannerView(Modifier.fillMaxSize(), torch, { hasFlash = it }, vm::onQr)
-            else Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Camera permission is required to scan QR codes. You can still use manual LRN entry below.")
-                Button(onClick = { launcher.launch(Manifest.permission.CAMERA) }) { Text("Grant camera access") }
+    Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Scan QR or school ID", style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+            Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.secondaryContainer) {
+                Text(vm.currentSession(), Modifier.padding(horizontal = 12.dp, vertical = 4.dp), style = MaterialTheme.typography.labelLarge)
+            }
+        }
+        Box(Modifier.weight(1f).fillMaxWidth().clip(shape).border(2.dp, MaterialTheme.colorScheme.primary, shape)) {
+            if (hasCam) {
+                QrScannerView(Modifier.fillMaxSize(), torch, { hasFlash = it }, vm::onQr)
+                Surface(Modifier.align(Alignment.BottomCenter).padding(8.dp), shape = RoundedCornerShape(12.dp), color = Color.Black.copy(alpha = 0.55f)) {
+                    Text("Hold the QR code, or the printed LRN on the ID, inside the frame", color = Color.White,
+                        style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(8.dp))
+                }
+            } else {
+                Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Camera permission is required to scan. You can still use manual LRN entry below.")
+                    Button(onClick = { launcher.launch(Manifest.permission.CAMERA) }) { Text("Grant camera access") }
+                }
             }
         }
         if (hasCam && hasFlash) OutlinedButton(onClick = { torch = !torch }) { Text(if (torch) "Flashlight off" else "Flashlight on") }
@@ -63,18 +81,25 @@ private fun reasonText(r: RejectReason) = when (r) {
     RejectReason.WRONG_SECTION -> "Student is not in this device's section"
 }
 
+private data class Look(val title: String, val bg: Color, val fg: Color, val student: StudentEntity?)
+
 @Composable
 fun ResultCard(r: ScanResult?) {
-    if (r == null) { Text("Ready to scan"); return }
-    val (title, color, student) = when (r) {
-        is ScanResult.Recorded -> Triple("✔ Recorded: ${r.status} (${r.session})", Color(0xFF2E7D32), r.student)
-        is ScanResult.AlreadyRecorded -> Triple("Already recorded: ${r.existingStatus} (${r.session})", Color(0xFFEF6C00), r.student)
-        is ScanResult.Rejected -> Triple("✖ Rejected: ${reasonText(r.reason)}", Color(0xFFC62828), r.student)
+    if (r == null) {
+        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+            Text("Ready – show a QR code or school ID", Modifier.padding(14.dp), style = MaterialTheme.typography.titleMedium)
+        }
+        return
     }
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp)) {
-            Text(title, color = color, style = MaterialTheme.typography.titleMedium)
-            if (student != null) StudentInfo(student)
+    val look = when (r) {
+        is ScanResult.Recorded -> Look("✔ ${r.status} · ${r.session}", Color(0xFFD7F5DD), Color(0xFF0B4F1F), r.student)
+        is ScanResult.AlreadyRecorded -> Look("Already recorded: ${r.existingStatus} · ${r.session}", Color(0xFFFFE9BF), Color(0xFF5C3B00), r.student)
+        is ScanResult.Rejected -> Look("✖ ${reasonText(r.reason)}", Color(0xFFFFDAD6), Color(0xFF7A0000), r.student)
+    }
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = look.bg, contentColor = look.fg)) {
+        Column(Modifier.padding(14.dp)) {
+            Text(look.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            look.student?.let { StudentInfo(it) }
         }
     }
 }
