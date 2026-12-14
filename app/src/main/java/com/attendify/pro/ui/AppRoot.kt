@@ -1,21 +1,51 @@
 package com.attendify.pro.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Cloud
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.Dashboard
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.People
+import androidx.compose.material.icons.outlined.QrCodeScanner
+import androidx.compose.material.icons.outlined.School
+import androidx.compose.material.icons.outlined.Slideshow
+import androidx.compose.material.icons.outlined.Storage
+import androidx.compose.material.icons.outlined.VerifiedUser
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.attendify.pro.AppContainer
 import com.attendify.pro.core.DeviceAccess
 import com.attendify.pro.core.DeviceDenial
+import com.attendify.pro.core.Roles
 import com.attendify.pro.core.UserProfile
 import java.time.Instant
 import java.time.format.DateTimeFormatter
+
+private val Green = Color(0xFF22C55E)
 
 @Composable
 fun AppRoot(c: AppContainer) {
@@ -29,14 +59,42 @@ fun AppRoot(c: AppContainer) {
             when (DeviceAccess.check(p, registered, revoked)) {
                 DeviceDenial.NOT_SIGNED_IN -> LoginScreen(vm)
                 DeviceDenial.NOT_REGISTERED -> DeviceSetupScreen(vm, p!!)
-                DeviceDenial.REVOKED -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
-                    Text("This device has been revoked", style = MaterialTheme.typography.headlineSmall)
-                    Text("Scanning is disabled. Saved events remain on the device. Contact your administrator.")
-                    TextButton(onClick = vm::logout) { Text("Sign out") }
-                }
+                DeviceDenial.REVOKED -> RevokedScreen(vm)
                 null -> MainTabs(c, vm, p!!)
             }
         }
+    }
+}
+
+/** Outlined rounded card used everywhere (matches the architecture diagram style). */
+@Composable
+fun Panel(
+    modifier: Modifier = Modifier,
+    border: Color = MaterialTheme.colorScheme.outline,
+    container: Color = MaterialTheme.colorScheme.surfaceContainer,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Card(
+        modifier = modifier, shape = RoundedCornerShape(20.dp),
+        border = BorderStroke(1.dp, border),
+        colors = CardDefaults.cardColors(containerColor = container)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, content = content)
+    }
+}
+
+@Composable
+private fun Brand(subtitle: String) {
+    val cs = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Surface(shape = RoundedCornerShape(20.dp), color = cs.primaryContainer, modifier = Modifier.size(72.dp)) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.School, contentDescription = null, tint = cs.primary, modifier = Modifier.size(40.dp))
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Text("ATTENDIFY PRO", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }
 
@@ -44,18 +102,44 @@ fun AppRoot(c: AppContainer) {
 fun LoginScreen(vm: AppViewModel) {
     var email by remember { mutableStateOf("") }
     var pw by remember { mutableStateOf("") }
+    var show by remember { mutableStateOf(false) }
     val err by vm.error.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
-    Column(Modifier.fillMaxSize().systemBarsPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)) {
-        Text("Attendify Pro", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
-        Text("Sign in with your school account (internet required the first time).")
-        OutlinedTextField(email, { email = it }, label = { Text("Email") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(pw, { pw = it }, label = { Text("Password") }, singleLine = true,
-            visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-        err?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        Button(onClick = { vm.login(email, pw) }, enabled = !busy && email.isNotBlank() && pw.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
-            Text(if (busy) "Signing in..." else "Sign in")
+    val field = RoundedCornerShape(14.dp)
+    Column(
+        Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically)
+    ) {
+        Brand("School attendance and management platform")
+        Panel(Modifier.fillMaxWidth()) {
+            Text("Sign in", style = MaterialTheme.typography.titleLarge, modifier = Modifier.align(Alignment.Start))
+            Text("Use your school account. Internet is needed the first time.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.align(Alignment.Start))
+            Spacer(Modifier.height(14.dp))
+            OutlinedTextField(email, { email = it }, label = { Text("Email") }, singleLine = true, shape = field,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(pw, { pw = it }, label = { Text("Password") }, singleLine = true, shape = field,
+                visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(),
+                trailingIcon = {
+                    IconButton(onClick = { show = !show }) {
+                        Icon(if (show) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                            contentDescription = if (show) "Hide password" else "Show password")
+                    }
+                }, modifier = Modifier.fillMaxWidth())
+            err?.let {
+                Spacer(Modifier.height(8.dp))
+                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+            Spacer(Modifier.height(16.dp))
+            Button(onClick = { vm.login(email, pw) }, enabled = !busy && email.isNotBlank() && pw.isNotBlank(),
+                shape = field, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                Text(if (busy) "Signing in..." else "Sign in", fontWeight = FontWeight.SemiBold)
+            }
         }
+        Text("Secure sign-in · Works offline after setup", style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.CenterHorizontally))
     }
 }
 
@@ -65,30 +149,51 @@ fun DeviceSetupScreen(vm: AppViewModel, profile: UserProfile) {
     var section by remember { mutableStateOf(profile.sections.firstOrNull().orEmpty()) }
     val err by vm.error.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
-    Column(Modifier.fillMaxSize().systemBarsPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)) {
-        Text("Register this device", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
-        Text("School: ${profile.schoolId}")
-        OutlinedTextField(name, { name = it }, label = { Text("Device name (e.g. Room 7-Rizal tablet)") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(section, { section = it }, label = { Text("Assigned section (blank = any)") }, modifier = Modifier.fillMaxWidth())
-        err?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        Button(onClick = { vm.registerDevice(name, section) }, enabled = !busy && name.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("Register device") }
-        TextButton(onClick = vm::logout) { Text("Sign out") }
+    val field = RoundedCornerShape(14.dp)
+    Column(
+        Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically)
+    ) {
+        Brand("Register this device for ${profile.schoolId}")
+        Panel(Modifier.fillMaxWidth()) {
+            OutlinedTextField(name, { name = it }, label = { Text("Device name (e.g. Room 7 tablet)") }, shape = field, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(section, { section = it }, label = { Text("Assigned section (blank = any)") }, shape = field, modifier = Modifier.fillMaxWidth())
+            err?.let {
+                Spacer(Modifier.height(8.dp))
+                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+            Spacer(Modifier.height(16.dp))
+            Button(onClick = { vm.registerDevice(name, section) }, enabled = !busy && name.isNotBlank(),
+                shape = field, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Register device", fontWeight = FontWeight.SemiBold) }
+            TextButton(onClick = vm::logout) { Text("Sign out") }
+        }
     }
 }
 
 @Composable
-private fun StatusStrip(vm: AppViewModel, c: AppContainer) {
+private fun RevokedScreen(vm: AppViewModel) {
+    Column(Modifier.fillMaxSize().systemBarsPadding().padding(24.dp), verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Panel(Modifier.fillMaxWidth(), border = MaterialTheme.colorScheme.error) {
+            Text("This device has been revoked", style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(8.dp))
+            Text("Scanning is disabled. Saved events stay on the device. Contact your administrator.", textAlign = TextAlign.Center)
+            TextButton(onClick = vm::logout) { Text("Sign out") }
+        }
+    }
+}
+
+@Composable
+private fun StatusStrip(vm: AppViewModel) {
     val online by vm.online.collectAsStateWithLifecycle()
     val pending by vm.pending.collectAsStateWithLifecycle()
-    val last by vm.lastSync.collectAsStateWithLifecycle()
-    val lastText = if (last == 0L) "never" else DateTimeFormatter.ofPattern("MMM d HH:mm").format(Instant.ofEpochMilli(last).atZone(c.zone))
-    Surface(color = MaterialTheme.colorScheme.primaryContainer, tonalElevation = 3.dp) {
-        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(if (online) "● Online" else "● OFFLINE – scans are saved locally", style = MaterialTheme.typography.labelLarge,
-                    color = if (online) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.error)
-                Text("Pending sync: $pending · Last sync: $lastText", style = MaterialTheme.typography.bodySmall)
-            }
+    val cs = MaterialTheme.colorScheme
+    Surface(color = cs.surfaceContainer) {
+        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(if (online) "● Online" else "● Offline – saving locally", style = MaterialTheme.typography.labelLarge,
+                color = if (online) cs.secondary else cs.error, modifier = Modifier.weight(1f))
+            if (pending > 0) Text("$pending pending", style = MaterialTheme.typography.labelMedium, color = cs.tertiary)
             TextButton(onClick = vm::syncNow) { Text("Sync") }
             TextButton(onClick = vm::logout) { Text("Sign out") }
         }
@@ -96,22 +201,103 @@ private fun StatusStrip(vm: AppViewModel, c: AppContainer) {
 }
 
 @Composable
+private fun Arrow() {
+    Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun RoleCard(modifier: Modifier, icon: ImageVector, title: String, mine: Boolean) {
+    val cs = MaterialTheme.colorScheme
+    Panel(modifier.alpha(if (mine) 1f else 0.5f), border = if (mine) cs.primary else cs.outline) {
+        Icon(icon, contentDescription = null, tint = if (mine) cs.primary else cs.onSurface, modifier = Modifier.size(28.dp))
+        Spacer(Modifier.height(8.dp))
+        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(if (mine) "Your dashboard" else "Personal dashboard", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun HomeScreen(c: AppContainer, vm: AppViewModel, profile: UserProfile) {
+    val online by vm.online.collectAsStateWithLifecycle()
+    val pending by vm.pending.collectAsStateWithLifecycle()
+    val last by vm.lastSync.collectAsStateWithLifecycle()
+    val cs = MaterialTheme.colorScheme
+    val lastText = if (last == 0L) "never" else DateTimeFormatter.ofPattern("MMM d HH:mm").format(Instant.ofEpochMilli(last).atZone(c.zone))
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Panel(Modifier.fillMaxWidth(), border = cs.primary.copy(alpha = 0.4f), container = Color(0xFF0B1426)) {
+            Icon(Icons.Outlined.School, contentDescription = null, tint = cs.primary, modifier = Modifier.size(32.dp))
+            Spacer(Modifier.height(6.dp))
+            Text("ATTENDIFY PRO", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text("School attendance and management platform", style = MaterialTheme.typography.bodyMedium,
+                color = cs.onSurfaceVariant, textAlign = TextAlign.Center)
+        }
+        Arrow()
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            RoleCard(Modifier.weight(1f), Icons.Outlined.VerifiedUser, "Administrator", profile.role == Roles.ADMIN)
+            RoleCard(Modifier.weight(1f), Icons.Outlined.Slideshow, "Teacher", profile.role == Roles.TEACHER)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            RoleCard(Modifier.weight(1f), Icons.Outlined.School, "Student", false)
+            RoleCard(Modifier.weight(1f), Icons.Outlined.People, "Parent", false)
+        }
+        Arrow()
+        Panel(Modifier.fillMaxWidth(), border = Color(0xFF14532D), container = Color(0xFF04140E)) {
+            Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, tint = Green, modifier = Modifier.size(32.dp))
+            Spacer(Modifier.height(6.dp))
+            Text("Attendance Engine", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text("QR scanning · LRN · Offline sync", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
+            Spacer(Modifier.height(8.dp))
+            Text("Pending sync: $pending · Last sync: $lastText", style = MaterialTheme.typography.bodySmall, color = Green)
+        }
+        Arrow()
+        Panel(Modifier.fillMaxWidth()) {
+            Icon(Icons.Outlined.Storage, contentDescription = null, modifier = Modifier.size(32.dp))
+            Spacer(Modifier.height(6.dp))
+            Text("Firebase Backend", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text("Authentication · Firestore · Security Rules", style = MaterialTheme.typography.bodyMedium,
+                color = cs.onSurfaceVariant, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(if (online) Icons.Outlined.Cloud else Icons.Outlined.CloudOff, contentDescription = null,
+                    tint = if (online) Green else cs.error, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(if (online) "Online" else "Offline – saving locally", style = MaterialTheme.typography.labelLarge)
+            }
+            Text("${profile.email} · ${profile.schoolId}", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+        }
+    }
+}
+
+private data class NavTab(val label: String, val icon: ImageVector)
+
+@Composable
 fun MainTabs(c: AppContainer, vm: AppViewModel, profile: UserProfile) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    val tabs = listOf(
+        NavTab("Home", Icons.Outlined.Home), NavTab("Scan", Icons.Outlined.QrCodeScanner),
+        NavTab("Dashboard", Icons.Outlined.Dashboard), NavTab("Students", Icons.Outlined.People)
+    )
     Scaffold(
-        topBar = { StatusStrip(vm, c) },
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = { StatusStrip(vm) },
         bottomBar = {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                listOf("Scan", "Dashboard", "Students").forEachIndexed { i, t ->
-                    NavigationBarItem(selected = tab == i, onClick = { tab = i }, icon = {}, label = { Text(t) })
+                tabs.forEachIndexed { i, t ->
+                    NavigationBarItem(selected = tab == i, onClick = { tab = i },
+                        icon = { Icon(t.icon, contentDescription = t.label) }, label = { Text(t.label) })
                 }
             }
         }
     ) { pad ->
         Box(Modifier.padding(pad)) {
             when (tab) {
-                0 -> ScanScreen(c)
-                1 -> DashboardScreen(c, profile)
+                0 -> HomeScreen(c, vm, profile)
+                1 -> ScanScreen(c)
+                2 -> DashboardScreen(c, profile)
                 else -> StudentsScreen(c, profile)
             }
         }
