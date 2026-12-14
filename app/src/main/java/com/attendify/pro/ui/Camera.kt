@@ -1,5 +1,6 @@
 package com.attendify.pro.ui
 
+import android.os.SystemClock
 import android.util.Size
 import androidx.annotation.OptIn
 import androidx.camera.core.*
@@ -17,21 +18,74 @@ import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.util.concurrent.Executors
 
+/** Finds a 12-digit LRN in text printed on a school ID (spaces/hyphens inside the number are allowed). */
+object IdText {
+    private val LRN = Regex("(?<!\\d)\\d{12}(?!\\d)")
+    private val SEP = Regex("[\\s-]")
+
+    fun findLrn(text: String): String? {
+        LRN.find(text)?.let { return it.value }
+        for (line in text.lines()) {
+            LRN.find(line.replace(SEP, ""))?.let { return it.value }
+        }
+        return null
+    }
+}
+
+/** Reads QR codes and ID barcodes first; falls back to the printed LRN (needs 3 identical reads). */
 class QrAnalyzer(private val onQr: (String) -> Unit) : ImageAnalysis.Analyzer {
-    private val scanner = BarcodeScanning.getClient(
-        BarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()
+    private val barcodes = BarcodeScanning.getClient(
+        BarcodeScannerOptions.Builder().setBarcodeFormats(
+            Barcode.FORMAT_QR_CODE, Barcode.FORMAT_CODE_128, Barcode.FORMAT_CODE_39,
+            Barcode.FORMAT_EAN_13, Barcode.FORMAT_ITF
+        ).build()
     )
+    private val ocr = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+    private var stable: String? = null
+    private var streak = 0
+    private var lastOcr = 0L
 
     @OptIn(ExperimentalGetImage::class)
     override fun analyze(proxy: ImageProxy) {
         val media = proxy.image
         if (media == null) { proxy.close(); return }
         val image = InputImage.fromMediaImage(media, proxy.imageInfo.rotationDegrees)
-        scanner.process(image)
-            .addOnSuccessListener { codes -> codes.firstNotNullOfOrNull { it.rawValue }?.let(onQr) }
-            .addOnCompleteListener { proxy.close() }
+        barcodes.process(image)
+            .addOnSuccessListener { codes ->
+                val raw = codes.firstNotNullOfOrNull { it.rawValue }
+                if (raw != null) {
+                    stable = null; streak = 0
+                    onQr(raw.trim())
+                    proxy.close()
+                } else {
+                    val now = SystemClock.elapsedRealtime()
+                    if (now - lastOcr < OCR_INTERVAL_MS) {
+                        proxy.close()
+                    } else {
+                        lastOcr = now
+                        ocr.process(image)
+                            .addOnSuccessListener { handleText(it.text) }
+                            .addOnCompleteListener { proxy.close() }
+                    }
+                }
+            }
+            .addOnFailureListener { proxy.close() }
+    }
+
+    private fun handleText(text: String) {
+        val lrn = IdText.findLrn(text)
+        if (lrn == null) { stable = null; streak = 0; return }
+        if (lrn == stable) streak++ else { stable = lrn; streak = 1 }
+        if (streak >= NEEDED) { stable = null; streak = 0; onQr(lrn) }
+    }
+
+    private companion object {
+        const val OCR_INTERVAL_MS = 400L
+        const val NEEDED = 3
     }
 }
 
@@ -51,7 +105,7 @@ fun QrScannerView(modifier: Modifier, torchOn: Boolean, onFlashAvailable: (Boole
             val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
             val selector = ResolutionSelector.Builder()
                 .setResolutionStrategy(
-                    ResolutionStrategy(Size(1280, 720), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)
+                    ResolutionStrategy(Size(1920, 1080), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)
                 ).build()
             val analysis = ImageAnalysis.Builder()
                 .setResolutionSelector(selector)
@@ -68,7 +122,6 @@ fun QrScannerView(modifier: Modifier, torchOn: Boolean, onFlashAvailable: (Boole
         }
     }
 
-    // Only touch the flashlight when the user actually changes it.
     LaunchedEffect(torchOn, camera) {
         val cam = camera ?: return@LaunchedEffect
         val isOn = cam.cameraInfo.torchState.value == TorchState.ON
