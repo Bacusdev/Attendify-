@@ -21,7 +21,14 @@ jobs:
           GSJ: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: echo "$GSJ" > app/google-services.json
       - name: Build
-        run: gradle :app:testDebugUnitTest :app:assembleDebug --console=plain
+        run: |
+          set +e
+          gradle :app:testDebugUnitTest :app:assembleDebug --console=plain > build.log 2>&1
+          code=$?
+          echo "==== ERRORS ===="
+          grep -E '^e: |What went wrong|error:' -A3 build.log | head -80
+          echo "==== END ===="
+          exit $code
       - uses: actions/upload-artifact@v4
         with:
           name: app-debug-apk
