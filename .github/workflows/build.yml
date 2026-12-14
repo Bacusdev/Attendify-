@@ -40,13 +40,12 @@ jobs:
             "configuration_version": "1"
           }
           JSON
-      - run: gradle :app:testDebugUnitTest :app:assembleDebug --stacktrace
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: test-reports
-          path: app/build/reports/tests/**
-      - uses: actions/upload-artifact@v4
-        with:
-          name: app-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+      - name: Build
+        run: |
+          set +e
+          gradle :app:testDebugUnitTest :app:assembleDebug --console=plain > build.log 2>&1
+          code=$?
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          grep -E '^e: |What went wrong|error:' -A3 build.log | head -80 >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          exit $code
