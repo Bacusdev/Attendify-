@@ -3,15 +3,13 @@ name: Android Build
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   pull_request:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
 
 jobs:
-  build:
+  android:
     name: Build Attendify Pro
     runs-on: ubuntu-latest
 
@@ -25,18 +23,44 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - name: Locate Gradle Wrapper
+        shell: bash
+        run: |
+          WRAPPER=$(find . -type f -name gradlew \
+            -not -path './.git/*' -print -quit)
 
-      - name: Grant execute permission
-        run: chmod +x gradlew
+          if [ -z "$WRAPPER" ]; then
+            echo "::error::Gradle wrapper gradlew is missing."
+            echo "Repository files:"
+            ls -la
+            echo "Gradle project files:"
+            find . -maxdepth 4 -type f \
+              \( -name 'settings.gradle' \
+              -o -name 'settings.gradle.kts' \
+              -o -name 'build.gradle' \
+              -o -name 'build.gradle.kts' \)
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$WRAPPER")
+
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+          chmod +x "$WRAPPER"
+
+          echo "Found Gradle wrapper: $WRAPPER"
+          echo "Project directory: $PROJECT_DIR"
 
       - name: Build Android APK
-        run: ./gradlew :app:assembleDebug --stacktrace
+        shell: bash
+        run: |
+          cd "$PROJECT_DIR"
+          ./gradlew :app:assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Attendify-Pro-APK
-          path: app/build/outputs/apk/debug/*.apk
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
           
