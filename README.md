@@ -1,4 +1,3 @@
-
 # Attendify Pro
 
 Offline-first, multi-device school attendance for Philippine schools using **LRN-based QR IDs**.

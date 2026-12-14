@@ -1,0 +1,88 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function profile() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function inSchool(s) { return signedIn() && profile().schoolId == s; }
+    function isAdmin(s) { return inSchool(s) && profile().role == 'ADMIN'; }
+    function isStaff(s) { return inSchool(s) && (profile().role == 'ADMIN' || profile().role == 'TEACHER'); }
+
+    // Users are provisioned by an administrator via Admin SDK / console only.
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /schools/{s} {
+
+      match /students/{lrn} {
+        allow read: if isStaff(s);
+        allow create: if isStaff(s)
+          && lrn.matches('[0-9]{12}')
+          && request.resource.data.lrn == lrn
+          && request.resource.data.schoolId == s
+          && request.resource.data.enrollmentStatus == 'ENROLLED';
+        allow update: if isStaff(s)
+          && request.resource.data.lrn == lrn
+          && request.resource.data.schoolId == s
+          && request.resource.data.enrollmentStatus in ['ENROLLED', 'INACTIVE']
+          && (request.resource.data.enrollmentStatus == resource.data.enrollmentStatus || isAdmin(s));
+        allow delete: if false;
+      }
+
+      match /devices/{deviceId} {
+        allow read: if isStaff(s);
+        allow create: if isStaff(s)
+          && request.resource.data.ownerUid == request.auth.uid
+          && request.resource.data.revoked == false;
+        allow update: if isAdmin(s)
+          || (isStaff(s) && resource.data.ownerUid == request.auth.uid
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSeenAt', 'lastSyncAt', 'pendingCount']));
+        allow delete: if false;
+      }
+
+      // Cross-device duplicate protection at the database level:
+      //  - document id MUST equal LRN_date_SESSION
+      //  - create-only (no update/delete from clients), so the first write wins
+      //  - the writing device must be registered to the caller and not revoked
+      match /attendance/{key} {
+        allow read: if isStaff(s);
+        allow create: if validAttendanceCreate(s, key);
+        allow update, delete: if false;   // corrections go through the correctAttendance Cloud Function
+      }
+
+      match /sessions/{id} {
+        allow read: if isStaff(s);
+        allow create, update: if isAdmin(s);
+        allow delete: if false;
+      }
+
+      match /auditLogs/{id} {
+        allow read: if isAdmin(s);
+        allow create: if isStaff(s)
+          && request.resource.data.actorUid == request.auth.uid
+          && request.resource.data.at == request.time;
+        allow update, delete: if false;
+      }
+    }
+
+    function validAttendanceCreate(s, key) {
+      let d = request.resource.data;
+      let device = get(/databases/$(database)/documents/schools/$(s)/devices/$(d.originDeviceId)).data;
+      return isStaff(s)
+        && d.keys().hasOnly(['eventId', 'lrn', 'section', 'attendanceDate', 'session', 'status', 'originDeviceId', 'scanTimestamp', 'serverReceivedAt'])
+        && d.lrn.matches('[0-9]{12}')
+        && d.attendanceDate.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && d.session in ['MORNING', 'AFTERNOON']
+        && d.status in ['PRESENT', 'LATE']
+        && key == d.lrn + '_' + d.attendanceDate + '_' + d.session
+        && d.scanTimestamp is timestamp
+        && d.serverReceivedAt == request.time
+        && exists(/databases/$(database)/documents/schools/$(s)/students/$(d.lrn))
+        && device.ownerUid == request.auth.uid
+        && device.revoked == false
+        && (profile().role == 'ADMIN' || d.section in profile().sections);
+    }
+  }
+}
