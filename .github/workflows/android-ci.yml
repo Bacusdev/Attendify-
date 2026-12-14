@@ -31,10 +31,16 @@ jobs:
         run: printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
 
       - name: Build Android APK
-        run: gradle assembleDebug --no-daemon
+        run: gradle assembleDebug --no-daemon --console=plain > build.log 2>&1
+
+      - name: Show build errors
+        if: failure()
+        run: |
+          grep -n -A8 -E "What went wrong|FAILED|^e: |error:" build.log | head -60
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: app-debug
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/**/*.apk
+          if-no-files-found: warn
