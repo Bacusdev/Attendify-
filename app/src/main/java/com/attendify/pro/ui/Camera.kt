@@ -1,7 +1,10 @@
 package com.attendify.pro.ui
 
+import android.util.Size
 import androidx.annotation.OptIn
 import androidx.camera.core.*
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.runtime.*
@@ -16,7 +19,6 @@ import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 import java.util.concurrent.Executors
 
-/** ML Kit analyzer restricted to QR codes. The bundled model runs fully offline. */
 class QrAnalyzer(private val onQr: (String) -> Unit) : ImageAnalysis.Analyzer {
     private val scanner = BarcodeScanning.getClient(
         BarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()
@@ -47,7 +49,12 @@ fun QrScannerView(modifier: Modifier, torchOn: Boolean, onFlashAvailable: (Boole
         future.addListener({
             val provider = future.get()
             val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
+            val selector = ResolutionSelector.Builder()
+                .setResolutionStrategy(
+                    ResolutionStrategy(Size(1280, 720), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)
+                ).build()
             val analysis = ImageAnalysis.Builder()
+                .setResolutionSelector(selector)
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
                 .also { it.setAnalyzer(executor, QrAnalyzer { raw -> latestOnQr(raw) }) }
             provider.unbindAll()
@@ -60,6 +67,12 @@ fun QrScannerView(modifier: Modifier, torchOn: Boolean, onFlashAvailable: (Boole
             executor.shutdown()
         }
     }
-    LaunchedEffect(torchOn, camera) { camera?.cameraControl?.enableTorch(torchOn) }
+
+    // Only touch the flashlight when the user actually changes it.
+    LaunchedEffect(torchOn, camera) {
+        val cam = camera ?: return@LaunchedEffect
+        val isOn = cam.cameraInfo.torchState.value == TorchState.ON
+        if (torchOn != isOn) cam.cameraControl.enableTorch(torchOn)
+    }
     AndroidView(factory = { previewView }, modifier = modifier)
 }
