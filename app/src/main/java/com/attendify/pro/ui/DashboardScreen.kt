@@ -1,5 +1,7 @@
 package com.attendify.pro.ui
 
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -80,7 +82,10 @@ fun DashboardScreen(c: AppContainer, profile: UserProfile) {
 
 @Composable
 private fun Stat(label: String, value: String, modifier: Modifier) {
-    Card(modifier) { Column(Modifier.padding(12.dp)) { Text(label, style = MaterialTheme.typography.labelMedium); Text(value, style = MaterialTheme.typography.headlineSmall) } }
+    val n = value.toIntOrNull()
+    val counted by animateIntAsState(n ?: 0, tween(700), label = "statCount")
+    val shown = if (n != null) counted.toString() else value
+    Card(modifier) { Column(Modifier.padding(12.dp)) { Text(label, style = MaterialTheme.typography.labelMedium); Text(shown, style = MaterialTheme.typography.headlineSmall) } }
 }
 
 @Composable

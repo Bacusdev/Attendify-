@@ -1,6 +1,15 @@
 package com.attendify.pro.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -53,14 +63,18 @@ fun AppRoot(c: AppContainer) {
     val profile by vm.profile.collectAsStateWithLifecycle()
     val registered by vm.registered.collectAsStateWithLifecycle()
     val revoked by vm.revoked.collectAsStateWithLifecycle()
+    var showIntro by rememberSaveable { mutableStateOf(true) }
     AttendifyTheme {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            val p = profile
-            when (DeviceAccess.check(p, registered, revoked)) {
-                DeviceDenial.NOT_SIGNED_IN -> LoginScreen(vm)
-                DeviceDenial.NOT_REGISTERED -> DeviceSetupScreen(vm, p!!)
-                DeviceDenial.REVOKED -> RevokedScreen(vm)
-                null -> MainTabs(c, vm, p!!)
+            Box(Modifier.fillMaxSize()) {
+                val p = profile
+                when (DeviceAccess.check(p, registered, revoked)) {
+                    DeviceDenial.NOT_SIGNED_IN -> LoginScreen(vm)
+                    DeviceDenial.NOT_REGISTERED -> DeviceSetupScreen(vm, p!!)
+                    DeviceDenial.REVOKED -> RevokedScreen(vm)
+                    null -> MainTabs(c, vm, p!!)
+                }
+                if (showIntro) IntroSplash { showIntro = false }
             }
         }
     }
@@ -82,7 +96,13 @@ fun Panel(
         Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, content = content)
     }
     if (onClick != null) {
-        Card(onClick = onClick, modifier = modifier, shape = shape, border = stroke, colors = colors, content = inner)
+        val source = remember { MutableInteractionSource() }
+        val pressed by source.collectIsPressedAsState()
+        val press by animateFloatAsState(if (pressed) 0.96f else 1f, tween(120), label = "press")
+        Card(
+            onClick = onClick, modifier = modifier.graphicsLayer { scaleX = press; scaleY = press },
+            shape = shape, border = stroke, colors = colors, interactionSource = source, content = inner
+        )
     } else {
         Card(modifier = modifier, shape = shape, border = stroke, colors = colors, content = inner)
     }
@@ -236,19 +256,19 @@ private fun HomeScreen(c: AppContainer, vm: AppViewModel, profile: UserProfile, 
         verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Panel(
-            Modifier.fillMaxWidth(), border = cs.primary.copy(alpha = 0.4f), container = Color(0xFF0B1426),
+            Modifier.fillMaxWidth().riseIn(0), border = cs.primary.copy(alpha = 0.4f), container = Color(0xFF0B1426),
             onClick = {
                 info = HomeInfo("Attendify Pro", "School attendance for Philippine schools.\nQR and LRN scanning, works offline and syncs when online.\n\nSigned in as ${profile.email} ($signedInAs).")
             }
         ) {
-            Icon(Icons.Outlined.School, contentDescription = null, tint = cs.primary, modifier = Modifier.size(32.dp))
+            Icon(Icons.Outlined.School, contentDescription = null, tint = cs.primary, modifier = Modifier.size(32.dp).floating())
             Spacer(Modifier.height(6.dp))
             Text("ATTENDIFY PRO", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             Text("School attendance and management platform", style = MaterialTheme.typography.bodyMedium,
                 color = cs.onSurfaceVariant, textAlign = TextAlign.Center)
         }
         Arrow()
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth().riseIn(1), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             RoleCard(Modifier.weight(1f), Icons.Outlined.VerifiedUser, "Administrator", profile.role == Roles.ADMIN) {
                 if (profile.role == Roles.ADMIN) onOpenTab(TAB_DASHBOARD)
                 else info = HomeInfo("Administrator", "Administrator tools are only for administrator accounts. You are signed in as $signedInAs.")
@@ -257,7 +277,7 @@ private fun HomeScreen(c: AppContainer, vm: AppViewModel, profile: UserProfile, 
                 if (profile.role == Roles.TEACHER) onOpenTab(TAB_DASHBOARD) else onOpenTab(TAB_SCAN)
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth().riseIn(2), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             RoleCard(Modifier.weight(1f), Icons.Outlined.School, "Student", false) {
                 info = HomeInfo("Student", "Student sign-in is not available in this version. Staff can open a student's QR ID from the Students tab.",
                     "Open Students") { onOpenTab(TAB_STUDENTS) }
@@ -267,8 +287,8 @@ private fun HomeScreen(c: AppContainer, vm: AppViewModel, profile: UserProfile, 
             }
         }
         Arrow()
-        Panel(Modifier.fillMaxWidth(), border = Color(0xFF14532D), container = Color(0xFF04140E), onClick = { onOpenTab(TAB_SCAN) }) {
-            Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, tint = Green, modifier = Modifier.size(32.dp))
+        Panel(Modifier.fillMaxWidth().riseIn(3), border = Color(0xFF14532D), container = Color(0xFF04140E), onClick = { onOpenTab(TAB_SCAN) }) {
+            Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, tint = Green, modifier = Modifier.size(32.dp).pulsing())
             Spacer(Modifier.height(6.dp))
             Text("Attendance Engine", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text("QR scanning · LRN · Offline sync", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
@@ -276,7 +296,7 @@ private fun HomeScreen(c: AppContainer, vm: AppViewModel, profile: UserProfile, 
             Text("Pending sync: $pending · Last sync: $lastText", style = MaterialTheme.typography.bodySmall, color = Green)
         }
         Arrow()
-        Panel(Modifier.fillMaxWidth(), onClick = {
+        Panel(Modifier.fillMaxWidth().riseIn(4), onClick = {
             info = HomeInfo(
                 "Firebase Backend",
                 "${if (online) "Online" else "Offline - saving locally"}\nPending sync: $pending\nLast sync: $lastText\nSchool: ${profile.schoolId}",
@@ -340,8 +360,14 @@ fun MainTabs(c: AppContainer, vm: AppViewModel, profile: UserProfile) {
             }
         }
     ) { pad ->
-        Box(Modifier.padding(pad)) {
-            when (tab) {
+        AnimatedContent(
+            targetState = tab, modifier = Modifier.padding(pad),
+            transitionSpec = {
+                (fadeIn(tween(260)) + slideInVertically(tween(260)) { it / 24 }) togetherWith fadeOut(tween(140))
+            },
+            label = "tabs"
+        ) { t ->
+            when (t) {
                 0 -> HomeScreen(c, vm, profile) { tab = it }
                 1 -> ScanScreen(c)
                 2 -> DashboardScreen(c, profile)
