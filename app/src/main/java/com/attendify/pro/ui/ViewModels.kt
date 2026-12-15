@@ -1,4 +1,3 @@
-
 package com.attendify.pro.ui
 
 import androidx.lifecycle.ViewModel
@@ -13,6 +12,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.ZonedDateTime
 
 class VmFactory(
     private val make: () -> ViewModel
@@ -153,33 +153,53 @@ class ScanViewModel(
     private val c: AppContainer
 ) : ViewModel() {
 
-    // Current QR scan result
+    // Latest scan result shown on the screen
     val result = MutableStateFlow<ScanResult?>(null)
 
-    // Scanning status
+    // True while a scan is being processed (also blocks repeated camera hits)
     val busy = MutableStateFlow(false)
 
-    // Error message
     val error = MutableStateFlow<String?>(null)
 
-    // Clear previous scan
+    fun currentSession(): String =
+        c.policy.sessionAt(ZonedDateTime.now(c.zone).toLocalTime())
+
+    fun onQr(raw: String) = process { c.scanProcessor.scanQr(raw) }
+
+    fun manual(lrn: String) = process { c.scanProcessor.scanManualLrn(lrn) }
+
+    private fun process(block: suspend () -> ScanResult) {
+        if (!busy.compareAndSet(false, true)) return
+        viewModelScope.launch {
+            try {
+                error.value = null
+                val r = block()
+                result.value = r
+                if (r is ScanResult.Recorded) SyncScheduler.syncNow(c.app)
+                // short cooldown so the camera does not re-scan the same code
+                delay(1500)
+            } catch (e: Exception) {
+                error.value = e.message ?: "Scan failed"
+            } finally {
+                busy.value = false
+            }
+        }
+    }
+
     fun clearResult() {
         result.value = null
         error.value = null
     }
 
-    // Update scan result
     fun setResult(scanResult: ScanResult?) {
         result.value = scanResult
         error.value = null
     }
 
-    // Update scanning status
     fun setBusy(isBusy: Boolean) {
         busy.value = isBusy
     }
 
-    // Update error
     fun setError(message: String?) {
         error.value = message
     }
