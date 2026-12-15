@@ -3,6 +3,7 @@ package com.attendify.pro.ui
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.animation.animateContentSize
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -96,7 +97,7 @@ fun ResultCard(r: ScanResult?) {
         is ScanResult.AlreadyRecorded -> Look("Already recorded: ${r.existingStatus} · ${r.session}", Color(0xFFFFE9BF), Color(0xFF5C3B00), r.student)
         is ScanResult.Rejected -> Look("✖ ${reasonText(r.reason)}", Color(0xFFFFDAD6), Color(0xFF7A0000), r.student)
     }
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = look.bg, contentColor = look.fg)) {
+    Card(Modifier.fillMaxWidth().animateContentSize(), colors = CardDefaults.cardColors(containerColor = look.bg, contentColor = look.fg)) {
         Column(Modifier.padding(14.dp)) {
             Text(look.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             look.student?.let { StudentInfo(it) }
