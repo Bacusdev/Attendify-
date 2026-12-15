@@ -72,14 +72,19 @@ fun Panel(
     modifier: Modifier = Modifier,
     border: Color = MaterialTheme.colorScheme.outline,
     container: Color = MaterialTheme.colorScheme.surfaceContainer,
+    onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Card(
-        modifier = modifier, shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(1.dp, border),
-        colors = CardDefaults.cardColors(containerColor = container)
-    ) {
+    val shape = RoundedCornerShape(20.dp)
+    val stroke = BorderStroke(1.dp, border)
+    val colors = CardDefaults.cardColors(containerColor = container)
+    val inner: @Composable ColumnScope.() -> Unit = {
         Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, content = content)
+    }
+    if (onClick != null) {
+        Card(onClick = onClick, modifier = modifier, shape = shape, border = stroke, colors = colors, content = inner)
+    } else {
+        Card(modifier = modifier, shape = shape, border = stroke, colors = colors, content = inner)
     }
 }
 
@@ -206,9 +211,9 @@ private fun Arrow() {
 }
 
 @Composable
-private fun RoleCard(modifier: Modifier, icon: ImageVector, title: String, mine: Boolean) {
+private fun RoleCard(modifier: Modifier, icon: ImageVector, title: String, mine: Boolean, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
-    Panel(modifier.alpha(if (mine) 1f else 0.5f), border = if (mine) cs.primary else cs.outline) {
+    Panel(modifier.alpha(if (mine) 1f else 0.75f), border = if (mine) cs.primary else cs.outline, onClick = onClick) {
         Icon(icon, contentDescription = null, tint = if (mine) cs.primary else cs.onSurface, modifier = Modifier.size(28.dp))
         Spacer(Modifier.height(8.dp))
         Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -217,18 +222,25 @@ private fun RoleCard(modifier: Modifier, icon: ImageVector, title: String, mine:
 }
 
 @Composable
-private fun HomeScreen(c: AppContainer, vm: AppViewModel, profile: UserProfile) {
+private fun HomeScreen(c: AppContainer, vm: AppViewModel, profile: UserProfile, onOpenTab: (Int) -> Unit) {
     val online by vm.online.collectAsStateWithLifecycle()
     val pending by vm.pending.collectAsStateWithLifecycle()
     val last by vm.lastSync.collectAsStateWithLifecycle()
     val cs = MaterialTheme.colorScheme
     val lastText = if (last == 0L) "never" else DateTimeFormatter.ofPattern("MMM d HH:mm").format(Instant.ofEpochMilli(last).atZone(c.zone))
+    var info by remember { mutableStateOf<HomeInfo?>(null) }
+    val signedInAs = profile.role.lowercase().replaceFirstChar { it.uppercase() }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Panel(Modifier.fillMaxWidth(), border = cs.primary.copy(alpha = 0.4f), container = Color(0xFF0B1426)) {
+        Panel(
+            Modifier.fillMaxWidth(), border = cs.primary.copy(alpha = 0.4f), container = Color(0xFF0B1426),
+            onClick = {
+                info = HomeInfo("Attendify Pro", "School attendance for Philippine schools.\nQR and LRN scanning, works offline and syncs when online.\n\nSigned in as ${profile.email} ($signedInAs).")
+            }
+        ) {
             Icon(Icons.Outlined.School, contentDescription = null, tint = cs.primary, modifier = Modifier.size(32.dp))
             Spacer(Modifier.height(6.dp))
             Text("ATTENDIFY PRO", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
@@ -237,15 +249,25 @@ private fun HomeScreen(c: AppContainer, vm: AppViewModel, profile: UserProfile) 
         }
         Arrow()
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            RoleCard(Modifier.weight(1f), Icons.Outlined.VerifiedUser, "Administrator", profile.role == Roles.ADMIN)
-            RoleCard(Modifier.weight(1f), Icons.Outlined.Slideshow, "Teacher", profile.role == Roles.TEACHER)
+            RoleCard(Modifier.weight(1f), Icons.Outlined.VerifiedUser, "Administrator", profile.role == Roles.ADMIN) {
+                if (profile.role == Roles.ADMIN) onOpenTab(TAB_DASHBOARD)
+                else info = HomeInfo("Administrator", "Administrator tools are only for administrator accounts. You are signed in as $signedInAs.")
+            }
+            RoleCard(Modifier.weight(1f), Icons.Outlined.Slideshow, "Teacher", profile.role == Roles.TEACHER) {
+                if (profile.role == Roles.TEACHER) onOpenTab(TAB_DASHBOARD) else onOpenTab(TAB_SCAN)
+            }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            RoleCard(Modifier.weight(1f), Icons.Outlined.School, "Student", false)
-            RoleCard(Modifier.weight(1f), Icons.Outlined.People, "Parent", false)
+            RoleCard(Modifier.weight(1f), Icons.Outlined.School, "Student", false) {
+                info = HomeInfo("Student", "Student sign-in is not available in this version. Staff can open a student's QR ID from the Students tab.",
+                    "Open Students") { onOpenTab(TAB_STUDENTS) }
+            }
+            RoleCard(Modifier.weight(1f), Icons.Outlined.People, "Parent", false) {
+                info = HomeInfo("Parent", "Parent sign-in is not available in this version yet.")
+            }
         }
         Arrow()
-        Panel(Modifier.fillMaxWidth(), border = Color(0xFF14532D), container = Color(0xFF04140E)) {
+        Panel(Modifier.fillMaxWidth(), border = Color(0xFF14532D), container = Color(0xFF04140E), onClick = { onOpenTab(TAB_SCAN) }) {
             Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, tint = Green, modifier = Modifier.size(32.dp))
             Spacer(Modifier.height(6.dp))
             Text("Attendance Engine", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -254,7 +276,13 @@ private fun HomeScreen(c: AppContainer, vm: AppViewModel, profile: UserProfile) 
             Text("Pending sync: $pending · Last sync: $lastText", style = MaterialTheme.typography.bodySmall, color = Green)
         }
         Arrow()
-        Panel(Modifier.fillMaxWidth()) {
+        Panel(Modifier.fillMaxWidth(), onClick = {
+            info = HomeInfo(
+                "Firebase Backend",
+                "${if (online) "Online" else "Offline - saving locally"}\nPending sync: $pending\nLast sync: $lastText\nSchool: ${profile.schoolId}",
+                "Sync now"
+            ) { vm.syncNow() }
+        }) {
             Icon(Icons.Outlined.Storage, contentDescription = null, modifier = Modifier.size(32.dp))
             Spacer(Modifier.height(6.dp))
             Text("Firebase Backend", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -270,7 +298,26 @@ private fun HomeScreen(c: AppContainer, vm: AppViewModel, profile: UserProfile) 
             Text("${profile.email} · ${profile.schoolId}", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
         }
     }
+
+    info?.let { d ->
+        AlertDialog(
+            onDismissRequest = { info = null },
+            title = { Text(d.title) },
+            text = { Text(d.text) },
+            confirmButton = {
+                if (d.actionLabel != null && d.action != null) TextButton(onClick = { d.action.invoke(); info = null }) { Text(d.actionLabel) }
+                else TextButton(onClick = { info = null }) { Text("OK") }
+            },
+            dismissButton = if (d.actionLabel != null) ({ TextButton(onClick = { info = null }) { Text("Close") } }) else null
+        )
+    }
 }
+
+private data class HomeInfo(val title: String, val text: String, val actionLabel: String? = null, val action: (() -> Unit)? = null)
+
+private const val TAB_SCAN = 1
+private const val TAB_DASHBOARD = 2
+private const val TAB_STUDENTS = 3
 
 private data class NavTab(val label: String, val icon: ImageVector)
 
@@ -295,7 +342,7 @@ fun MainTabs(c: AppContainer, vm: AppViewModel, profile: UserProfile) {
     ) { pad ->
         Box(Modifier.padding(pad)) {
             when (tab) {
-                0 -> HomeScreen(c, vm, profile)
+                0 -> HomeScreen(c, vm, profile) { tab = it }
                 1 -> ScanScreen(c)
                 2 -> DashboardScreen(c, profile)
                 else -> StudentsScreen(c, profile)

@@ -131,6 +131,27 @@ class ScanProcessorTest {
         assertEquals(RejectReason.WRONG_SECTION, (p.scanManualLrn("000000000003") as ScanResult.Rejected).reason)
         assertTrue(att.rows.isEmpty())
     }
+    @Test fun idBarcodeWithPlainLrnIsIdentified() = runTest {
+        val att = FakeAttendance()
+        val r = processor(FakeStudents(student()), att, at(7, 0)).scanAny("000000000001")
+        assertTrue(r is ScanResult.Recorded); assertEquals(1, att.rows.size)
+    }
+    @Test fun printedLrnWithSeparatorsIsIdentified() = runTest {
+        val r = processor(FakeStudents(student()), FakeAttendance(), at(7, 0)).scanAny("LRN: 0000-0000-0001")
+        assertTrue(r is ScanResult.Recorded)
+    }
+    @Test fun scanAnyStillAcceptsAttendifyQr() = runTest {
+        val s = student(); val att = FakeAttendance()
+        assertTrue(processor(FakeStudents(s), att, at(7, 0)).scanAny(QrPayload.encode(s.qrToken)) is ScanResult.Recorded)
+        assertEquals(1, att.rows.size)
+    }
+    @Test fun scanAnyRejectsUnrelatedCodes() = runTest {
+        val p = processor(FakeStudents(student()), FakeAttendance(), at(7, 0))
+        assertEquals(RejectReason.INVALID_QR, (p.scanAny("https://evil.example") as ScanResult.Rejected).reason)
+        assertEquals(RejectReason.INVALID_QR, (p.scanAny("12345") as ScanResult.Rejected).reason)
+        assertEquals(RejectReason.INVALID_QR, (p.scanAny(null) as ScanResult.Rejected).reason)
+        assertEquals(RejectReason.UNKNOWN_STUDENT, (p.scanAny("999999999999") as ScanResult.Rejected).reason)
+    }
     @Test fun teacherOutsideSectionRejected() = runTest {
         val teacher = UserProfile("t", "t@x", Roles.TEACHER, "s1", listOf("7-A"))
         val r = processor(FakeStudents(student(section = "8-B")), FakeAttendance(), at(7, 0), profile = teacher).scanManualLrn("000000000001")

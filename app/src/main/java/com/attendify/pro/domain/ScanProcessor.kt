@@ -45,6 +45,19 @@ class ScanProcessor(
         return record(student)
     }
 
+    /**
+     * Entry point for the camera (QR, ID barcode or printed number read by OCR).
+     * An Attendify QR is matched by its token; anything else is checked for a 12-digit LRN,
+     * so ordinary school ID barcodes and printed LRNs are identified too.
+     */
+    suspend fun scanAny(raw: String?): ScanResult {
+        val text = raw?.trim().orEmpty()
+        if (text.isEmpty()) return ScanResult.Rejected(RejectReason.INVALID_QR)
+        if (QrPayload.decode(text) is QrPayload.Decoded.Valid) return scanQr(text)
+        val lrn = Lrn.find(text) ?: return ScanResult.Rejected(RejectReason.INVALID_QR)
+        return scanManualLrn(lrn)
+    }
+
     suspend fun scanManualLrn(input: String): ScanResult {
         val lrn = input.trim()
         if (!Lrn.isValid(lrn)) return ScanResult.Rejected(RejectReason.INVALID_LRN)
