@@ -73,7 +73,7 @@ fun ScanScreen(c: AppContainer) {
 }
 
 private fun reasonText(r: RejectReason) = when (r) {
-    RejectReason.INVALID_QR -> "Invalid QR code"
+    RejectReason.INVALID_QR -> "Code not recognised (no Attendify QR or 12-digit LRN found)"
     RejectReason.INVALID_LRN -> "LRN must be exactly 12 digits"
     RejectReason.UNKNOWN_STUDENT -> "Unknown student – not in this device's records"
     RejectReason.QR_REVOKED -> "This QR code was revoked"

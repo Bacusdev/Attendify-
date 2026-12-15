@@ -164,7 +164,7 @@ class ScanViewModel(
     fun currentSession(): String =
         c.policy.sessionAt(ZonedDateTime.now(c.zone).toLocalTime())
 
-    fun onQr(raw: String) = process { c.scanProcessor.scanQr(raw) }
+    fun onQr(raw: String) = process { c.scanProcessor.scanAny(raw) }
 
     fun manual(lrn: String) = process { c.scanProcessor.scanManualLrn(lrn) }
 

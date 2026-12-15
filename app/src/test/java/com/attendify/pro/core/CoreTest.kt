@@ -14,6 +14,19 @@ class LrnTest {
     }
 }
 
+class LrnFindTest {
+    @Test fun findsPlainEmbeddedAndSeparatedLrn() {
+        assertEquals("123456789012", Lrn.find("123456789012"))
+        assertEquals("123456789012", Lrn.find(" 123456789012 "))
+        assertEquals("123456789012", Lrn.find("LRN 123456789012 Grade 7"))
+        assertEquals("123456789012", Lrn.find("1234 5678 9012"))
+        assertEquals("123456789012", Lrn.find("1234-5678-9012"))
+    }
+    @Test fun ignoresNonLrnText() {
+        listOf(null, "", "  ", "12345", "1234567890123", "https://example.com", "ATTENDIFY1:abc").forEach { assertNull(it.toString(), Lrn.find(it)) }
+    }
+}
+
 class QrPayloadTest {
     @Test fun generatedTokensAreUniqueAndDecodable() {
         val tokens = (1..500).map { QrPayload.newToken() }.toSet()
