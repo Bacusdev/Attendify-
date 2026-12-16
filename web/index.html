@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Attendify Pro</title>
+<meta name="claude:search" content="Attendify Pro is a school attendance app with Administrator, Teacher, Student and Parent dashboards. Check students in by scanning a QR code, barcode or ID photo, or by typing an LRN, ID number or name, then review class lists, reports and student QR IDs. Dark mobile-style layout, like a school attendance tracker or classroom roll-call app.">
+<style>
+:root{--bg:#05080f;--card:#0b1220;--line:#1c2a44;--blue:#3b82f6;--green:#22c55e;--red:#ef4444;--amber:#f59e0b;--tx:#e6edf7;--mu:#8b9ab3}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button,input,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+@keyframes fill{from{transform:scaleX(0)}}
+@keyframes pop{from{transform:scale(.3) rotate(-14deg);opacity:0}}
+@keyframes glow{from{box-shadow:0 0 0 0 rgba(59,130,246,.55)}to{box-shadow:0 0 0 24px rgba(59,130,246,0)}}
+@keyframes beam{from{top:6%}to{top:90%}}
+@keyframes float{50%{transform:translateY(-6px)}}
+@keyframes pulse{50%{transform:scale(1.1);filter:drop-shadow(0 0 8px #22c55e)}}
+@keyframes fade{from{opacity:0}}
+@keyframes slide{from{transform:translateY(46px)}}
+@keyframes popin{from{opacity:0;transform:scale(.92)}}
+@keyframes introSafe{to{visibility:hidden}}
+#intro{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;text-align:center;padding:20px;background:radial-gradient(circle at 50% 38%,#0f2145 0,#05080f 62%);transition:opacity .6s,transform .6s;animation:introSafe 0s 7s forwards}
+#intro.out{opacity:0;transform:scale(1.08);pointer-events:none}
+#intro .lg{position:relative;width:116px;height:116px;border-radius:32px;display:grid;place-items:center;color:var(--blue);background:#0b1426;border:1px solid #23427a;overflow:hidden;animation:pop .9s cubic-bezier(.2,1.4,.4,1) both,glow 1.6s .9s ease-out infinite}
+#intro .lg::after{content:"";position:absolute;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,#60a5fa,transparent);box-shadow:0 0 16px #60a5fa;animation:beam 1.3s .6s ease-in-out infinite alternate}
+#intro h1{margin:0;font-size:32px;letter-spacing:.14em;display:flex;justify-content:center}
+#intro h1 span{display:inline-block;animation:rise .55s both}
+#intro p{margin:0;color:#8fa3c4;animation:rise .6s 1.2s both}
+#intro .ld{width:170px;height:4px;border-radius:4px;background:#12203a;overflow:hidden;animation:rise .5s .9s both}
+#intro .ld i{display:block;height:100%;background:linear-gradient(90deg,#3b82f6,#22c55e);transform-origin:left;animation:fill 1.5s 1s cubic-bezier(.3,.7,.3,1) both}
+#intro small{position:absolute;bottom:calc(24px + env(safe-area-inset-bottom));color:#4b5b78;animation:rise .5s 1.6s both}
+main.enter>*{animation:rise .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*60ms)}
+.btn,.role,nav button,.eng{transition:transform .18s,background .25s,border-color .25s,box-shadow .25s,color .25s}
+.btn:active,.role:active,nav button:active,.eng:active{transform:scale(.95)}
+.role:hover,.eng:hover{transform:translateY(-2px)}
+.role.a{box-shadow:0 0 24px rgba(59,130,246,.28)}
+.hero svg{animation:float 3.2s ease-in-out infinite}
+.eng svg{animation:pulse 2.6s ease-in-out infinite}
+.mod{animation:fade .25s both}.mod>div{animation:slide .38s cubic-bezier(.2,.9,.3,1) both}
+.toast{animation:rise .3s both}
+.res{animation:popin .4s cubic-bezier(.2,1.3,.4,1) both}
+.bar i{transform-origin:left;animation:fill .9s .2s cubic-bezier(.2,.8,.2,1) both;transition:width .5s}
+.stat,.card{transition:border-color .25s}
+</style>
+<div id="intro"><div class="lg"><svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L2 8l10 5 10-5z"/><path d="M6 10.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-5.5"/></svg></div><h1 id="introT" aria-label="Attendify Pro"></h1><p>School attendance and management platform</p><div class="ld"><i></i></div><small>Tap to skip</small></div>
+<style>
+header{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:calc(14px + env(safe-area-inset-top)) 18px 14px;background:#0a1220;border-bottom:1px solid #0f1a2e}
+.st{display:flex;align-items:center;gap:8px;font-weight:600}.dot{width:9px;height:9px;border-radius:50%;background:var(--green)}.off .dot{background:var(--red)}.off{color:var(--red)}.on{color:var(--green)}
+.lnk{background:none;border:0;color:var(--blue);font-weight:600;padding:8px 10px;cursor:pointer}
+main{padding:16px 16px calc(96px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+</style>
+<header>
+  <div class="st on" id="net"><span class="dot"></span><span id="netTxt">Online</span></div>
+  <div><button class="lnk" data-act="sync">Sync</button><button class="lnk" data-act="signout" id="so">Sign out</button></div>
+</header>
+<main id="main"></main>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:space-around;background:#0a1220;border-top:1px solid #0f1a2e;padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
+nav button{background:none;border:0;color:var(--mu);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;font-weight:600;padding:6px 14px;border-radius:20px;cursor:pointer;min-width:72px}
+nav button.a{color:#fff;background:#12361f}
+nav button.a svg{color:#86efac}
+</style>
+<nav id="nav"></nav>
+
+<style>
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.hero{text-align:center;padding:22px 14px;color:var(--blue)}.hero h1{margin:8px 0 2px;color:#fff;letter-spacing:.08em;font-size:30px}.hero p{margin:0;color:#b8c4d9}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.role{background:#080d18;border:1px solid #121c30;border-radius:18px;padding:18px 8px;text-align:center;color:#7b8798;cursor:pointer;width:100%}
+.role b{display:block;color:#aeb8c8;font-size:18px;margin-top:6px}.role span{font-size:14px}
+.role.a{border:2px solid var(--blue);background:#0b1426;color:var(--blue)}.role.a b{color:#fff}.role.a span{color:#c3cee0}
+.eng{text-align:center;border-color:#14532d;background:#06150d;color:var(--green);cursor:pointer;padding:22px 12px}
+.eng h2{margin:8px 0 2px;color:#fff;font-size:26px}.eng p{margin:2px 0;color:#b8c4d9}.eng .s{color:var(--green);margin-top:10px;font-size:15px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 4px;text-align:center}
+.stat b{display:block;font-size:22px}.stat span{font-size:12px;color:var(--mu)}
+</style>
+
+<style>
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mu{color:var(--mu);font-size:14px}
+h3{margin:0 0 8px;font-size:18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#122036;border:1px solid var(--line);border-radius:12px;padding:11px 14px;font-weight:600;cursor:pointer}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}.btn.grn{background:#15803d;border-color:#15803d;color:#fff}.btn.dng{background:#3a1216;border-color:#7f1d1d;color:#fca5a5}
+.btn.sm{padding:6px 10px;font-size:13px;border-radius:9px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.btns>*{flex:1}
+input,select,textarea{width:100%;background:#070c17;border:1px solid var(--line);border-radius:12px;padding:12px;outline:none}
+input:focus,select:focus{border-color:var(--blue)}
+.inrow{display:flex;gap:8px;margin-top:10px}.inrow input{flex:1}
+label.f{display:block;margin:10px 0 4px;font-size:13px;color:var(--mu)}
+.bd{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
+.bd.present{background:#12361f;color:#86efac}.bd.late{background:#3b2a0a;color:#fcd34d}.bd.absent{background:#3a1216;color:#fca5a5}.bd.none{background:#161f31;color:var(--mu)}
+.list>div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid #111b2e}
+.list>div:first-child{border-top:0}.list .n{font-weight:600}.list .m{font-size:13px;color:var(--mu)}
+.seg{display:flex;gap:4px}.seg button{border:1px solid var(--line);background:#0a1120;border-radius:8px;width:34px;height:34px;font-weight:700;color:var(--mu);cursor:pointer}
+.seg button.present{background:#15803d;border-color:#15803d;color:#fff}.seg button.late{background:#b45309;border-color:#b45309;color:#fff}.seg button.absent{background:#b91c1c;border-color:#b91c1c;color:#fff}
+</style>
+
+<style>
+#reader{display:none;margin-top:10px;border-radius:14px;overflow:hidden;background:#000}
+.res{border-width:2px}.res.ok{border-color:#15803d;background:#06150d}.res.warn{border-color:#b45309;background:#171004}.res.bad{border-color:#b91c1c;background:#170607}
+.res h3{margin-bottom:2px}
+.bar{height:10px;background:#0a1120;border-radius:6px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--green)}
+.qr{background:#fff;border-radius:12px;padding:6px;width:190px;margin:10px auto}.qr svg{display:block;width:100%;height:auto}
+.mod{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.7);display:flex;align-items:flex-end;justify-content:center}
+.mod>div{background:#0b1220;border:1px solid var(--line);border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));width:100%;max-width:640px;max-height:90vh;overflow:auto}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1e293b;border:1px solid var(--line);padding:10px 16px;border-radius:12px;z-index:30;max-width:90%;font-weight:600}
+.login{text-align:center;padding-top:20px}.login .grid2{margin-top:18px}
+</style>
+
+<div id="modal"></div>
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+(()=>{
+const KEY='attendify_pro_v1';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const nowT=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+const fmtSync=t=>{if(!t)return 'never';const d=new Date(t);return d.toLocaleString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})};
+
+const SAMPLE=[['Juan Dela Cruz','7','Rizal'],['Maria Santos','7','Rizal'],['Jose Reyes','7','Rizal'],['Ana Garcia','7','Rizal'],['Mark Bautista','8','Bonifacio'],['Liza Ramos','8','Bonifacio'],['Paolo Mendoza','8','Bonifacio'],['Grace Aquino','8','Bonifacio']]
+ .map((s,i)=>({name:s[0],grade:s[1],sec:s[2],section:'Grade '+s[1]+' - '+s[2],lrn:String(100000000001+i),sid:'S-'+pad(i+1),contact:'',sample:true}));
+
+let S={students:SAMPLE,records:[],lastSync:null,late:'07:30',role:'admin',v:'home',section:'',parentLrn:'',studentLrn:'',q:''};
+try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x&&x.students)S={...S,...x}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const GRADES=['K','1','2','3','4','5','6','7','8','9','10','11','12'];
+const gl=g=>g==='K'?'Kinder':'Grade '+g;
+const lbl=s=>[s.grade?gl(s.grade):'',s.sec||''].filter(Boolean).join(' - ');
+S.students.forEach(s=>{
+  if(s.grade===undefined){const m=String(s.section||'').match(/(?:grade|g)?\s*(k|kinder|\d{1,2})\s*[-–:,]?\s*(.*)/i);
+    if(m){const g=/^k/i.test(m[1])?'K':m[1];s.grade=GRADES.includes(g)?g:'';s.sec=m[2].trim()}else{s.grade='';s.sec=String(s.section||'')}}
+  s.section=lbl(s);
+});
+
+const ROLES={admin:['shield','Administrator','Your dashboard'],teacher:['play','Teacher','Personal dashboard'],student:['cap','Student','Personal dashboard'],parent:['users','Parent','Personal dashboard']};
+function icon(n,sz=28){const p={
+home:'<path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/>',
+scan:'<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7 12h10"/>',
+grid:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',
+users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M16 4.5a3.5 3.5 0 010 7M18 14c2.5.6 4 2.4 4 6"/>',
+shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5L16 9.5"/>',
+play:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M10 8l5 4-5 4z"/>',
+cap:'<path d="M12 3L2 8l10 5 10-5z"/><path d="M6 10.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-5.5"/>'};
+return `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p[n]}</svg>`}
+
+/* ---------- data helpers ---------- */
+const rec=(lrn,d=today())=>S.records.find(r=>r.lrn===lrn&&r.date===d);
+const byLrn=l=>S.students.find(s=>s.lrn===l);
+const sections=()=>[...new Set(S.students.map(s=>s.section).filter(Boolean))].sort();
+const pending=()=>S.records.filter(r=>!r.synced).length;
+function setStatus(stu,status,method){
+  const d=today();let r=rec(stu.lrn,d);
+  if(r){r.status=status;r.method=method;r.time=nowT();r.synced=false}
+  else{r={lrn:stu.lrn,date:d,time:nowT(),status,method,synced:false};S.records.push(r)}
+  save();return r;
+}
+function counts(){
+  const t={present:0,late:0,absent:0,none:0};
+  S.students.forEach(s=>{const r=rec(s.lrn);t[r?r.status:'none']++});return t;
+}
+const norm=s=>String(s||'').toLowerCase().replace(/[\s\-_]/g,'');
+
+/* ---------- identify a scanned / typed value ---------- */
+function findStudent(raw){
+  const t=String(raw||'').trim();if(!t)return null;
+  const c=[t];
+  try{const j=JSON.parse(t);if(j&&typeof j==='object')Object.values(j).forEach(v=>{if(typeof v==='string'||typeof v==='number')c.push(String(v))})}catch(e){}
+  try{const u=new URL(t);u.searchParams.forEach(v=>c.push(v));c.push(u.pathname.split('/').pop())}catch(e){}
+  (t.match(/\d{6,}/g)||[]).forEach(x=>c.push(x));
+  t.split(/[|,;:\s\/]+/).forEach(p=>p&&c.push(p));
+  for(const x of c){const n=norm(x);if(!n)continue;
+    const s=S.students.find(s=>norm(s.lrn)===n||norm(s.sid)===n);if(s)return{student:s}}
+  const n=norm(t);
+  if(n.length>=3){const m=S.students.filter(s=>norm(s.name).includes(n));
+    if(m.length===1)return{student:m[0]};if(m.length>1)return{matches:m.slice(0,6)}}
+  return null;
+}
+
+/* ---------- views ---------- */
+const views={};
+views.home=()=>{
+  const c=counts(),r=S.role;
+  return `<div class="card hero">${icon('cap',46)}<h1>ATTENDIFY PRO</h1><p>School attendance and management platform</p></div>
+  <div class="stats"><div class="stat"><b>${S.students.length}</b><span>Students</span></div><div class="stat"><b style="color:var(--green)">${c.present}</b><span>Present</span></div><div class="stat"><b style="color:var(--amber)">${c.late}</b><span>Late</span></div><div class="stat"><b style="color:var(--red)">${c.absent}</b><span>Absent</span></div></div>
+  <div class="grid2">${Object.entries(ROLES).map(([k,v])=>`<button class="role ${r===k?'a':''}" data-act="role" data-r="${k}">${icon(v[0],34)}<b>${v[1]}</b><span>${v[2]}</span></button>`).join('')}</div>
+  <div class="card eng" data-act="go" data-v="scan">${icon('scan',44)}<h2>Attendance Engine</h2><p>QR scanning · Barcode · ID photo · LRN</p><div class="s">Pending sync: ${pending()} · Last sync: ${fmtSync(S.lastSync)}</div></div>`;
+};
+
+views.scan=()=>`<div class="card"><div class="row"><h3>Scan ID</h3><span class="mu">QR · Barcode · Photo</span></div>
+  <div id="reader"></div><div id="camMsg" class="mu"></div>
+  <div class="btns"><button class="btn pri" data-act="cam" id="camBtn">Start camera</button><label class="btn grn">Take photo of ID<input type="file" accept="image/*" capture="environment" id="photo" hidden></label><label class="btn">Choose photo<input type="file" accept="image/*" id="photo2" hidden></label></div></div>
+  <div class="card"><h3>Manual check-in</h3><div class="mu">Type an LRN, student ID or name. A USB or Bluetooth barcode scanner also works here: tap the box and scan.</div>
+  <div class="inrow"><input id="manual" placeholder="LRN / ID number / name" autocomplete="off" autocapitalize="off"><button class="btn pri" data-act="manual">Check in</button></div></div>
+  <div id="result"></div>
+  <div class="card"><div class="row"><h3>Today's scans</h3><span class="mu">Late after ${esc(S.late)}</span></div><div id="recent" class="list"></div></div>`;
+
+function recentHtml(){
+  const rs=S.records.filter(r=>r.date===today()).sort((a,b)=>b.time.localeCompare(a.time)).slice(0,15);
+  if(!rs.length)return '<div class="mu">No scans yet today.</div>';
+  return rs.map(r=>{const s=byLrn(r.lrn);return `<div><div><div class="n">${esc(s?s.name:r.lrn)}</div><div class="m">${esc(r.time)} · ${esc(r.method)}${r.synced?'':' · pending'}</div></div><span class="bd ${r.status}">${r.status}</span></div>`}).join('');
+}
+
+views.dash=()=>({admin:dashAdmin,teacher:dashTeacher,student:dashStudent,parent:dashParent}[S.role]||dashAdmin)();
+
+function dashAdmin(){
+  const c=counts(),n=S.students.length||1,secs=sections();
+  const hasSample=S.students.some(s=>s.sample);
+  return `<div class="row" style="margin-bottom:10px"><h3 style="margin:0">Administrator</h3><span class="mu">${today()}</span></div>
+  <div class="stats"><div class="stat"><b>${S.students.length}</b><span>Total</span></div><div class="stat"><b style="color:var(--green)">${c.present}</b><span>Present</span></div><div class="stat"><b style="color:var(--amber)">${c.late}</b><span>Late</span></div><div class="stat"><b style="color:var(--red)">${c.absent+c.none}</b><span>Absent / none</span></div></div>
+  <div class="card"><h3>By section</h3>${secs.map(sec=>{const ss=S.students.filter(s=>s.section===sec);const p=ss.filter(s=>{const r=rec(s.lrn);return r&&(r.status==='present'||r.status==='late')}).length;return `<div style="margin-top:10px"><div class="row"><span>${esc(sec)}</span><span class="mu">${p}/${ss.length}</span></div><div class="bar"><i style="width:${ss.length?p/ss.length*100:0}%"></i></div></div>`}).join('')||'<div class="mu">No sections yet. Add students first.</div>'}</div>
+  <div class="card"><h3>Settings</h3><label class="f">Late after (24h time)</label><input type="time" id="lateT" value="${esc(S.late)}"></div>
+  <div class="card"><h3>Actions</h3><div class="btns">
+    <button class="btn" data-act="absentRest">Mark unscanned as absent</button>
+    <button class="btn" data-act="export">Export CSV</button>
+    <button class="btn" data-act="go" data-v="students">Manage students</button></div>
+    <div class="btns">${hasSample?'<button class="btn dng" data-act="rmSample">Remove sample students</button>':''}<button class="btn dng" data-act="clearToday">Clear today's records</button></div>
+    ${hasSample?'<div class="mu" style="margin-top:10px">Sample students are demo data so you can try every function. Remove them and add your real students.</div>':''}</div>`;
+}
+
+function seg(lrn,cur){return `<div class="seg">${[['present','P'],['late','L'],['absent','A']].map(([k,l])=>`<button class="${cur===k?k:''}" data-act="set" data-l="${esc(lrn)}" data-s="${k}">${l}</button>`).join('')}</div>`}
+function dashTeacher(){
+  const grs=GRADES.filter(g=>S.students.some(s=>s.grade===g));
+  if(!grs.includes(S.tGrade))S.tGrade=grs[0]||'';
+  const secs=[...new Set(S.students.filter(s=>s.grade===S.tGrade).map(s=>s.sec))].sort();
+  if(!secs.includes(S.tSec))S.tSec=secs[0]||'';
+  const ss=S.students.filter(s=>s.grade===S.tGrade&&s.sec===S.tSec);
+  const p=ss.filter(s=>{const r=rec(s.lrn);return r&&r.status!=='absent'}).length;
+  return `<h3>Teacher</h3><div class="card"><label class="f" style="margin-top:0">Grade level</label><select id="tg">${grs.map(g=>`<option value="${g}" ${g===S.tGrade?'selected':''}>${gl(g)}</option>`).join('')}</select>
+  <label class="f">Section</label><select id="ts">${secs.map(x=>`<option value="${esc(x)}" ${x===S.tSec?'selected':''}>${esc(x)}</option>`).join('')}</select>
+  <div class="row" style="margin-top:12px"><span class="mu">Attending: ${p} of ${ss.length}</span><button class="btn sm pri" data-act="go" data-v="scan">Scan class</button></div></div>
+  <div class="card list">${ss.map(s=>{const r=rec(s.lrn);return `<div><div><div class="n">${esc(s.name)}</div><div class="m">LRN ${esc(s.lrn)}${r?' · '+esc(r.time):''}</div></div>${seg(s.lrn,r&&r.status)}</div>`}).join('')||'<div class="mu">No students in this section.</div>'}</div>
+  <div class="mu">P = present, L = late, A = absent</div>`;
+}
+function childView(stu){
+  if(!stu)return '<div class="card mu">Student not found.</div>';
+  const rs=S.records.filter(r=>r.lrn===stu.lrn).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
+  const P=rs.filter(r=>r.status==='present').length,L=rs.filter(r=>r.status==='late').length,A=rs.filter(r=>r.status==='absent').length;
+  const pct=rs.length?Math.round((P+L)/rs.length*100):0,t=rec(stu.lrn);
+  return `<div class="card" style="text-align:center"><h3 style="margin:0">${esc(stu.name)}</h3><div class="mu">${esc(stu.section)} · LRN ${esc(stu.lrn)}</div>
+  <div class="qr">${qrSvg(stu.lrn)}</div><div class="mu">Student ID QR · scan at the gate or in class</div>
+  <div style="margin-top:10px">Today: <span class="bd ${t?t.status:'none'}">${t?t.status+' '+t.time:'not recorded'}</span></div></div>
+  <div class="stats"><div class="stat"><b>${pct}%</b><span>Attendance</span></div><div class="stat"><b style="color:var(--green)">${P}</b><span>Present</span></div><div class="stat"><b style="color:var(--amber)">${L}</b><span>Late</span></div><div class="stat"><b style="color:var(--red)">${A}</b><span>Absent</span></div></div>
+  <div class="card"><h3>History</h3><div class="list">${rs.slice(0,30).map(r=>`<div><div><div class="n">${esc(r.date)}</div><div class="m">${esc(r.time)} · ${esc(r.method)}</div></div><span class="bd ${r.status}">${r.status}</span></div>`).join('')||'<div class="mu">No records yet.</div>'}</div></div>`;
+}
+function dashStudent(){
+  if(!S.studentLrn||!byLrn(S.studentLrn))S.studentLrn=(S.students[0]||{}).lrn||'';
+  return `<h3>Student</h3><div class="card"><label class="f" style="margin-top:0">Who are you?</label><select id="stuSel">${S.students.map(s=>`<option value="${esc(s.lrn)}" ${s.lrn===S.studentLrn?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>${childView(byLrn(S.studentLrn))}`;
+}
+function dashParent(){
+  return `<h3>Parent</h3><div class="card"><label class="f" style="margin-top:0">Your child's LRN</label><div class="inrow" style="margin-top:0"><input id="pl" inputmode="numeric" placeholder="12-digit LRN" value="${esc(S.parentLrn)}"><button class="btn pri" data-act="pfind">View</button></div></div>${S.parentLrn?childView(byLrn(S.parentLrn)):'<div class="card mu">Enter your child\'s LRN to see attendance.</div>'}`;
+}
+
+views.students=()=>`<div class="row" style="margin-bottom:10px"><h3 style="margin:0">Students (${S.students.length})</h3><button class="btn pri sm" data-act="addStu">+ Add</button></div>
+  <input id="q" placeholder="Search name, LRN or section" value="${esc(S.q)}" style="margin-bottom:12px"><div class="card list" id="stuList">${stuList()}</div>`;
+function stuList(){
+  const q=norm(S.q);
+  const ss=S.students.filter(s=>!q||norm(s.name+s.lrn+s.sid+s.section).includes(q));
+  return ss.map(s=>{const r=rec(s.lrn);return `<div><div><div class="n">${esc(s.name)}</div><div class="m">${esc(s.section)} · ${esc(s.lrn)}</div><span class="bd ${r?r.status:'none'}">${r?r.status:'no record'}</span></div>
+  <div class="seg" style="gap:6px"><button style="width:auto;padding:0 10px" data-act="idcard" data-l="${esc(s.lrn)}">QR</button><button style="width:auto;padding:0 10px" data-act="editStu" data-l="${esc(s.lrn)}">Edit</button></div></div>`}).join('')||'<div class="mu">No students found.</div>';
+}
+
+views.login=()=>`<div class="login">${icon('cap',46)}<h1 style="letter-spacing:.08em">ATTENDIFY PRO</h1><div class="mu">Choose how you want to continue</div>
+  <div class="grid2">${Object.entries(ROLES).map(([k,v])=>`<button class="role" data-act="role" data-r="${k}">${icon(v[0],34)}<b>${v[1]}</b><span>${v[2]}</span></button>`).join('')}</div></div>`;
+
+/* ---------- QR generator ---------- */
+function qrSvg(text){
+  try{const q=qrcode(0,'M');q.addData(String(text));q.make();return q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){return '<div class="mu" style="color:#000">QR unavailable</div>'}
+}
+
+/* ---------- shell ---------- */
+function render(){
+  const logged=!!S.role;
+  $('#nav').style.display=logged?'flex':'none';$('#so').style.display=logged?'':'none';
+  $('#main').innerHTML=logged?views[S.v]():views.login();
+  $('#nav').innerHTML=[['home','Home'],['scan','Scan'],['grid','Dashboard'],['users','Students']].map(([k,l])=>{const v=k==='grid'?'dash':k==='users'?'students':k;return `<button class="${S.v===v?'a':''}" data-act="go" data-v="${v}">${icon(k,26)}${l}</button>`}).join('');
+  const key=S.v+'|'+S.role,anim=key!==lastKey;lastKey=key;
+  if(anim){
+    window.scrollTo(0,0);
+    if(!RM){const mm=$('#main');mm.classList.remove('enter');[...mm.children].forEach((c,i)=>c.style.setProperty('--i',Math.min(i,8)));void mm.offsetWidth;mm.classList.add('enter');countUp()}
+  }
+  if(logged&&S.v==='scan'){$('#recent').innerHTML=recentHtml();$('#photo').onchange=onPhoto;$('#photo2').onchange=onPhoto;const m=$('#manual');m.onkeydown=e=>{if(e.key==='Enter')acts.manual()}}
+}
+let lastKey='';
+const RM=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+function countUp(){document.querySelectorAll('.stat b').forEach(b=>{const m=b.textContent.match(/^(\d+)(.*)$/);if(!m||!+m[1])return;const n=+m[1],suf=m[2],t0=performance.now();const step=t=>{const k=Math.min(1,(t-t0)/800);b.textContent=Math.round(n*(1-Math.pow(1-k,3)))+suf;if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)})}
+function go(v){stopCam();S.v=v;save();render()}
+function toast(t){const e=$('#toast');e.innerHTML=`<div class="toast">${esc(t)}</div>`;clearTimeout(toast.t);toast.t=setTimeout(()=>e.innerHTML='',2400)}
+function modal(h){$('#modal').innerHTML=h?`<div class="mod" data-act="mbg"><div>${h}</div></div>`:''}
+function netUpdate(){const on=navigator.onLine!==false;const n=$('#net');n.className='st '+(on?'on':'off');$('#netTxt').textContent=on?'Online':'Offline'}
+
+/* ---------- scanning ---------- */
+let qr=null,camOn=false,lastCode='',lastAt=0;
+const fmts=()=>{const f=window.Html5QrcodeSupportedFormats;return f?[f.QR_CODE,f.CODE_128,f.CODE_39,f.CODE_93,f.EAN_13,f.EAN_8,f.UPC_A,f.UPC_E,f.ITF,f.CODABAR,f.DATA_MATRIX,f.PDF_417,f.AZTEC]:undefined};
+function inst(){if(!window.Html5Qrcode)throw new Error('Scanner library not loaded');if(!qr)qr=new Html5Qrcode('reader',{formatsToSupport:fmts(),experimentalFeatures:{useBarCodeDetectorIfSupported:true},verbose:false});return qr}
+async function startCam(){
+  const msg=$('#camMsg');msg.textContent='';
+  try{
+    const q=inst();$('#reader').style.display='block';
+    await q.start({facingMode:'environment'},{fps:10,qrbox:(w,h)=>({width:Math.max(150,Math.min(320,w-20)),height:Math.max(110,Math.min(190,h-20))})},t=>onCode(t,'camera'),()=>{});
+    camOn=true;$('#camBtn').textContent='Stop camera';
+  }catch(e){
+    $('#reader').style.display='none';camOn=false;
+    msg.textContent='Camera could not start here ('+(e&&e.message?e.message:e)+'). This preview blocks live camera. Tap "Take photo of ID" instead: it opens your phone camera, then reads the QR or barcode from the picture.';
+  }
+}
+async function stopCam(){if(qr&&camOn){try{await qr.stop()}catch(e){}}camOn=false;const b=$('#camBtn');if(b)b.textContent='Start camera';const r=$('#reader');if(r)r.style.display='none'}
+async function onPhoto(e){
+  const f=e.target.files[0];if(!f)return;
+  try{await stopCam();const t=await inst().scanFile(f,false);onCode(t,'ID photo')}
+  catch(err){showResult('bad','No code found','Could not read a QR or barcode in that photo. Retake it closer and in focus, or type the LRN.')}
+  e.target.value='';
+}
+function onCode(txt,method){
+  if(txt===lastCode&&Date.now()-lastAt<2500)return;lastCode=txt;lastAt=Date.now();
+  try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
+  handle(txt,method);
+}
+function showResult(type,title,msg,extra=''){
+  const el=$('#result');if(!el)return;
+  el.innerHTML=`<div class="card res ${type}"><h3>${esc(title)}</h3><div>${msg}</div>${extra}</div>`;
+  const r=$('#recent');if(r)r.innerHTML=recentHtml();
+}
+function handle(raw,method){
+  const f=findStudent(raw);
+  if(!f)return showResult('bad','Not identified',`No student matches <b>${esc(String(raw).slice(0,60))}</b>.`,`<div class="btns"><button class="btn" data-act="addWith" data-raw="${esc(String(raw).slice(0,60))}">Register as new student</button></div>`);
+  if(f.matches)return showResult('warn','Several matches','Tap the right student:',`<div class="btns" style="flex-direction:column">${f.matches.map(s=>`<button class="btn" data-act="pick" data-l="${esc(s.lrn)}" data-m="${esc(method)}">${esc(s.name)} · ${esc(s.section)}</button>`).join('')}</div>`);
+  checkIn(f.student,method);
+}
+function checkIn(stu,method){
+  const ex=rec(stu.lrn);
+  if(ex&&ex.status!=='absent')return showResult('warn','Already checked in',`<b>${esc(stu.name)}</b> was marked <b>${ex.status}</b> at ${esc(ex.time)} today.`);
+  const st=nowT()>S.late?'late':'present';setStatus(stu,st,method);
+  showResult(st==='late'?'warn':'ok',st==='late'?'Late':'Present',`<b>${esc(stu.name)}</b><br><span class="mu">${esc(stu.section)} · LRN ${esc(stu.lrn)} · ${nowT()}</span>`,`<div class="btns"><button class="btn sm" data-act="undo" data-l="${esc(stu.lrn)}">Undo</button><button class="btn sm" data-act="set" data-l="${esc(stu.lrn)}" data-s="absent" data-stay="1">Mark absent</button></div>`);
+}
+
+/* ---------- sync ---------- */
+function sync(auto){
+  if(navigator.onLine===false)return toast('Offline. Records are saved and will sync when you are back online.');
+  const n=pending();S.records.forEach(r=>r.synced=true);S.lastSync=Date.now();save();
+  if(!auto||n)toast(n?`Synced ${n} record${n>1?'s':''}`:'Everything is already synced');
+  if(S.v==='home')render();else if(S.v==='scan'&&$('#recent'))$('#recent').innerHTML=recentHtml();
+}
+
+/* ---------- student form ---------- */
+function stuForm(s,preLrn){
+  const e=!!s;s=s||{name:'',lrn:preLrn||'',sid:'',grade:S.tGrade||'',sec:S.tSec||'',contact:''};
+  modal(`<h3>${e?'Edit student':'Add student'}</h3>
+  <label class="f">Full name</label><input id="fN" value="${esc(s.name)}">
+  <label class="f">LRN (12 digits)</label><input id="fL" inputmode="numeric" value="${esc(s.lrn)}">
+  <label class="f">School ID number (optional)</label><input id="fS" value="${esc(s.sid)}">
+  <label class="f">Grade level</label><select id="fG"><option value="">Select grade level</option>${GRADES.map(g=>`<option value="${g}" ${s.grade===g?'selected':''}>${gl(g)}</option>`).join('')}</select>
+  <label class="f">Section</label><input id="fSec" value="${esc(s.sec||'')}" placeholder="e.g. Rizal" autocomplete="off">
+  <div id="fErr" style="color:var(--red);margin-top:8px"></div>
+  <div class="btns"><button class="btn" data-act="mclose">Cancel</button>${e?`<button class="btn dng" data-act="delStu" data-l="${esc(s.lrn)}">Delete</button>`:''}<button class="btn pri" data-act="saveStu" data-old="${e?esc(s.lrn):''}">Save</button></div>`);
+}
+
+/* ---------- actions ---------- */
+const acts={
+  go:d=>go(d.v),
+  role:d=>{S.role=d.r;S.v=d.r==='admin'||S.v==='login'?'dash':'dash';save();render()},
+  signout:()=>{stopCam();S.role=null;save();render()},
+  sync:()=>sync(false),
+  cam:()=>camOn?stopCam():startCam(),
+  manual:()=>{const i=$('#manual');if(!i||!i.value.trim())return;const v=i.value;i.value='';handle(v,'manual')},
+  pick:d=>{const s=byLrn(d.l);if(s)checkIn(s,d.m)},
+  undo:d=>{S.records=S.records.filter(r=>!(r.lrn===d.l&&r.date===today()));save();showResult('warn','Undone','Check-in removed.')},
+  set:d=>{const s=byLrn(d.l);if(!s)return;setStatus(s,d.s,'manual');if(d.stay)return showResult('bad','Absent',`<b>${esc(s.name)}</b> marked absent.`);render()},
+  addWith:d=>stuForm(null,/^\d{6,}$/.test(d.raw)?d.raw:''),
+  addStu:()=>stuForm(),
+  editStu:d=>stuForm(byLrn(d.l)),
+  idcard:d=>{const s=byLrn(d.l);modal(`<div style="text-align:center"><h3>${esc(s.name)}</h3><div class="mu">${esc(s.section)} · LRN ${esc(s.lrn)}</div><div class="qr">${qrSvg(s.lrn)}</div><div class="mu">Put this QR on the student ID. It contains the LRN, so scanning it checks the student in.</div><div class="btns"><button class="btn" data-act="mclose">Close</button></div></div>`)},
+  saveStu:d=>{
+    const name=$('#fN').value.trim(),lrn=$('#fL').value.replace(/\s/g,''),sid=$('#fS').value.trim(),grade=$('#fG').value,sec=$('#fSec').value.trim(),err=$('#fErr');
+    if(!name)return err.textContent='Enter the student name.';
+    if(!grade)return err.textContent='Select the grade level.';
+    if(!sec)return err.textContent='Enter the section.';
+    if(!/^\d{6,18}$/.test(lrn))return err.textContent='LRN should be digits only (12 digits).';
+    if(S.students.some(s=>s.lrn===lrn&&s.lrn!==d.old))return err.textContent='That LRN already exists.';
+    if(d.old){const s=byLrn(d.old);S.records.forEach(r=>{if(r.lrn===d.old)r.lrn=lrn});Object.assign(s,{name,lrn,sid,grade,sec});s.section=lbl(s);delete s.sample}
+    else{const s={name,lrn,sid,grade,sec,contact:''};s.section=lbl(s);S.students.push(s)}
+    S.tGrade=grade;S.tSec=sec;
+    save();modal('');toast('Student saved');render();
+  },
+  delStu:d=>modal(`<h3>Delete this student?</h3><div class="mu">Their attendance records will be deleted too.</div><div class="btns"><button class="btn" data-act="mclose">Cancel</button><button class="btn dng" data-act="delYes" data-l="${esc(d.l)}">Delete</button></div>`),
+  delYes:d=>{S.students=S.students.filter(s=>s.lrn!==d.l);S.records=S.records.filter(r=>r.lrn!==d.l);save();modal('');render()},
+  mclose:()=>modal(''),
+  pfind:()=>{S.parentLrn=$('#pl').value.replace(/\s/g,'');save();if(S.parentLrn&&!byLrn(S.parentLrn))toast('No student with that LRN');render()},
+  absentRest:()=>{let n=0;S.students.forEach(s=>{if(!rec(s.lrn)){setStatus(s,'absent','auto');n++}});toast(n+' marked absent');render()},
+  clearToday:()=>modal(`<h3>Clear today's records?</h3><div class="btns"><button class="btn" data-act="mclose">Cancel</button><button class="btn dng" data-act="clearYes">Clear</button></div>`),
+  clearYes:()=>{S.records=S.records.filter(r=>r.date!==today());save();modal('');render()},
+  rmSample:()=>{const l=S.students.filter(s=>s.sample).map(s=>s.lrn);S.students=S.students.filter(s=>!s.sample);S.records=S.records.filter(r=>!l.includes(r.lrn));save();toast('Sample students removed');render()},
+  export:()=>{
+    const rows=[['date','time','lrn','name','section','status','method']].concat(S.records.slice().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(r=>{const s=byLrn(r.lrn)||{};return [r.date,r.time,r.lrn,s.name||'',s.section||'',r.status,r.method]}));
+    const csv=rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\n');
+    modal(`<h3>Export attendance (CSV)</h3><textarea id="csv" rows="9" readonly style="font-size:12px">${esc(csv)}</textarea><div class="btns"><button class="btn" data-act="mclose">Close</button><button class="btn pri" data-act="copyCsv">Copy</button></div>`);
+  },
+  copyCsv:async()=>{const t=$('#csv');try{await navigator.clipboard.writeText(t.value);toast('Copied. Paste into Excel or Sheets')}catch(e){t.select();toast('Select all and copy')}}
+};
+
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;if(el.dataset.act==='mbg'&&e.target!==el)return;const f=acts[el.dataset.act==='mbg'?'mclose':el.dataset.act];if(f){e.preventDefault();f(el.dataset)}});
+document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;$('#stuList').innerHTML=stuList()}});
+document.addEventListener('change',e=>{
+  const id=e.target.id;
+  if(id==='tg'){S.tGrade=e.target.value;S.tSec='';save();render()}
+  else if(id==='ts'){S.tSec=e.target.value;save();render()}
+  else if(id==='stuSel'){S.studentLrn=e.target.value;save();render()}
+  else if(id==='lateT'){if(e.target.value){S.late=e.target.value;save();toast('Late cutoff set to '+S.late)}}
+});
+window.addEventListener('online',()=>{netUpdate();sync(true)});window.addEventListener('offline',netUpdate);
+netUpdate();render();
+(()=>{
+  const it=$('#intro');if(!it)return;
+  if(RM){it.remove();return}
+  const t=$('#introT');'ATTENDIFY PRO'.split('').forEach((ch,i)=>{const s=document.createElement('span');s.textContent=ch===' '?' ':ch;s.style.animationDelay=(0.5+i*0.06)+'s';t.appendChild(s)});
+  let done=false;const end=()=>{if(done)return;done=true;it.classList.add('out');setTimeout(()=>it.remove(),700)};
+  setTimeout(end,3000);it.addEventListener('click',end);
+})();
+})();
+</script>
+</body>
+</html>
